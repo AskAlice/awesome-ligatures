@@ -1,0 +1,13 @@
+{
+  "name": "awesome-ligatures",
+  "description": "Fonts that compute, as skills",
+  "owner": { "name": "AskAlice", "url": "https://github.com/AskAlice" },
+  "plugins": [
+    {
+      "name": "ohm",
+      "source": "./plugins/ohm",
+      "version": "1.1.0",
+      "description": "Draw circuit diagrams as text with the Ohm font, and check their wiring"
+    }
+  ]
+}

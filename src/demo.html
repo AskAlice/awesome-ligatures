@@ -31,6 +31,10 @@ textarea{height:365px;resize:vertical;white-space:pre;overflow:auto}.off textare
 #said{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:light-dark(#fff,#111);padding:6px 14px;border-radius:6px;font-size:14px;visibility:hidden}
 .key{font-size:14px;font-weight:600}
 @@CSS@@
+textarea.ohm{font-family:Ohm;font-size:22px;line-height:normal;height:330px;padding:24px}textarea.raw{font-variant-ligatures:none}.iec textarea,.iec .parts b{font-feature-settings:"ss01"}
+.parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px}.parts button{border-color:transparent;padding:4px;text-align:center;min-width:0;overflow:hidden}.parts button:hover{border-color:var(--hot)}
+.parts b{display:flex;justify-content:center;font-family:Ohm;font-weight:400;font-size:25px;line-height:104px;height:104px;white-space:pre}.parts b.up{justify-content:flex-start;padding-left:calc(50% - .3em)}.parts span{display:block;font-size:12px;line-height:1.35}.parts span+span{color:var(--soft)}
+h3{font-size:20px;margin:36px 0 8px}h4{font-size:14px;margin:20px 0 4px}.chip{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:24px}.chip textarea:not(.ohm){height:210px;font-size:16px}.pins{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px}.tick{display:flex;gap:8px;align-items:center;margin-top:12px}.tick input{width:auto}@media(max-width:800px){.chip{grid-template-columns:minmax(0,1fr)}}
 .hues{align-items:center;font-size:14px;margin:4px 0}.hues>span:first-child{width:36px}.hues button{display:flex;align-items:center;gap:6px;padding:3px 9px}.hues i{width:12px;height:12px;border-radius:50%;border:1px solid var(--rule)}.hues input{width:34px;height:28px;padding:0;border:0;background:none;cursor:pointer}
 </style></head><body>
 <nav id="nav" aria-label="Fonts"></nav><main id="main"></main>
@@ -92,10 +96,13 @@ Player.prototype.draw=function(dt){const size=Math.min(this.stage.clientWidth,th
 let last=0;const loop=t=>{const dt=Math.min(60,t-last);last=t;for(const p of players)if(p.on&&(p.once||live.has(p)))p.tick(dt);requestAnimationFrame(loop)};
 const tint=()=>{cx.fillStyle=getComputedStyle(document.body).color;cx.fillRect(0,0,1,1);const[r,g,b]=cx.getImageData(0,0,1,1).data,d=r+g+b>380;document.body.classList.toggle('dark',d);ink=`rgb(${r},${g},${b})`;for(const p of players)if(p.board)p.tick(0);
  for(const e of document.querySelectorAll('.key'))e.style.color=e.dataset[d?'d':'l']};
+const clip=async s=>{try{await navigator.clipboard.writeText(s);return true}catch{const was=document.activeElement,t=el('textarea',{value:s});document.body.append(t);t.select();const ok=document.execCommand('copy');t.remove();was?.focus({preventScroll:true});return ok}};
+// Type into a box the way a person would, so that Ctrl+Z still works afterwards.
+const type=(ta,s,a=ta.selectionStart,b=ta.selectionEnd)=>{ta.focus({preventScroll:true});ta.setSelectionRange(a,b);let ok=false;try{ok=s?document.execCommand('insertText',false,s):a==b||document.execCommand('delete')}catch{}if(!ok)ta.setRangeText(s,a,b,'end')};
 // The searchable list of every icon. Each tile is ordinary text, such as :home:, in the Ember Code font.
 const library=()=>{let set='ember',fill='',edge='',lim=240,tm;const box=el('div',{className:'wide'}),said=el('div',{id:'said',role:'status'}),q=el('input',{type:'text',id:'q',autocomplete:'off',spellcheck:false,placeholder:'arrow, git, weather'}),
   ta=el('textarea',{id:'try',spellcheck:false,value:SAMPLE}),row=el('div',{className:'row'}),n=el('p',{className:'soft',ariaLive:'polite'}),grid=el('div',{className:'icons'}),more=el('button',{onclick(){lim+=480;show()}},'Show more');
- const copy=async s=>{try{await navigator.clipboard.writeText(s)}catch{const t=el('textarea',{value:s});document.body.append(t);t.select();document.execCommand('copy');t.remove()}said.textContent='Copied '+s;said.style.visibility='visible';clearTimeout(tm);tm=setTimeout(()=>said.style.visibility='hidden',1600)};
+ const copy=async s=>{await clip(s);said.textContent='Copied '+s;said.style.visibility='visible';clearTimeout(tm);tm=setTimeout(()=>said.style.visibility='hidden',1600)};
  // Fill: a named colour is typed after the icon (:home:+red:); any other colour comes from a class. Line: a class.
  const own=el('style'),how=el('p',{className:'soft',ariaLive:'polite'}),suf=i=>i[0]=='ember'&&HUES[fill]?'+'+fill+':':'';document.head.append(own);
  const dye=()=>{const c=[fill&&'duo-'+(HUES[fill]?fill:'custom'),edge&&'duo-line-'+(HUES[edge]?edge:'custom')].filter(Boolean),hex=x=>x&&!HUES[x];
@@ -111,6 +118,36 @@ const library=()=>{let set='ember',fill='',edge='',lim=240,tm;const box=el('div'
   grid.replaceChildren(...hit.slice(0,lim).map(i=>el('button',{title:i[2].split(' ').map(x=>':'+x+':').join('  '),ariaLabel:'Copy '+i[1],onclick(){copy(':'+i[1]+':'+suf(i))}},el('b',{ariaHidden:'true'},':'+i[1]+':'+suf(i)),el('span',{},i[1]))))};
  for(const[k,l]of SETS)row.append(el('button',{textContent:l,ariaPressed:String(k==set),onclick(){set=k;lim=240;for(const b of row.children)b.ariaPressed=String(b==this);show()}}));
  q.oninput=()=>{lim=240;show()};box.append(el('label',{htmlFor:'try'},'Write several lines'),ta,el('label',{htmlFor:'q',style:'margin-top:20px'},'Find an icon'),q,row,hues('Fill',v=>fill=v),hues('Line',v=>edge=v),how,n,grid,more,said);dye();return box};
+// A box with your own pins. One pin a line, its number after a space if it should not be counted; "-" is a pin without a name, an empty line a gap.
+const plainly=s=>s.replace(/\s/g,' ').replace(/[\u2010-\u2015\u2212]/g,'-').replace(/±/g,'+/-').replace(/[Ω\u2126]/g,'ohm').replace(/\u03bc/g,'µ').normalize('NFD').replace(/[^ -~°µ]|!/g,'');
+const chip=(name,left,right,num)=>{const cut=t=>t.replace(/\s+$/,'').split('\n').map(s=>{const[,n,k='']=plainly(s).trim().match(/^(.*?)(?:\s+(\d{1,3}))?$/);return{on:!!n,n:n=='-'?'':n.replace(/\s+/g,'_'),k}}),L=cut(left),R=cut(right),rows=Math.max(L.length,R.length),no={on:false,n:'',k:''};
+ if(num){const own=new Set([...L,...R].map(p=>p.k.replace(/^0+/,'')));let i=0;for(const p of[...L,...[...R].reverse()])if(p.on&&!p.k){do i++;while(own.has(String(i)));p.k=String(i)}}
+ name=plainly(name).replace(/=/g,'').trim();if(/\+|^[.']|[.']$/.test(name))name=` ${name} `;const at=(a,i)=>a[i]||no,w=Math.max(0,...[...L,...R].map(p=>p.k.length));let wide=Math.max(9,name.length+4,...Array.from({length:rows},(_,i)=>at(L,i).n.length+at(R,i).n.length+2));if((wide-name.length)%2)wide++;
+ const pad=' '.repeat(w+2),bar='='.repeat((wide-name.length)/2),out=[pad+'.'+bar+name+bar+'.'];
+ for(let i=0;i<rows;i++){const l=at(L,i),r=at(R,i);out.push((l.on?'--'+l.k.padStart(w,'-'):pad)+'!'+l.n+' '.repeat(wide-l.n.length-r.n.length)+r.n+'!'+(r.on?r.k.padEnd(w,'-')+'--':''))}
+ return out.concat(pad+"'"+'='.repeat(wide)+"'").join('\n')};
+const blank=n=>['',Array(n/2).fill('-').join('\n'),Array(n/2).fill('-').join('\n')];
+const CHIPS={'Blank, 8 pins':blank(8),'Blank, 14 pins':blank(14),'Blank, 16 pins':blank(16),'LM358':['LM358','1OUT\n1IN-\n1IN+\nV-','V+\n2OUT\n2IN-\n2IN+'],'NE555':['NE555','GND\nTRIG\nOUT\n~RST','VCC\nDIS\nTHR\nCTRL'],'By function':['MY PART','VIN 4\n~SHDN 7\n\nGND 1','VOUT 5\nFB 2\n\nPG 3']};
+// Whole circuits on several lines, boxes to order, and every part Ohm knows.
+const bench=D=>{const box=el('div',{className:'wide'}),ta=el('textarea',{id:'circuit',className:'ohm',spellcheck:false}),row=el('div',{className:'row'}),said=el('p',{className:'soft',ariaLive:'polite'},'Click a part to add it at the cursor.');
+ const mark=b=>{for(const x of row.querySelectorAll('.c'))x.ariaPressed=String(x==b)},pick=(b,s)=>{if(ta.isConnected){type(ta,s,0,ta.value.length);ta.setSelectionRange(0,0);ta.scrollTop=0;b.focus({preventScroll:true})}else ta.value=s;mark(b)};ta.addEventListener('input',()=>mark(null));
+ for(const[k,s]of Object.entries(D.circuits))row.append(el('button',{className:'c',onclick(){pick(this,s)}},k));
+ row.append(el('button',{ariaPressed:'false',onclick(){this.ariaPressed=String(box.classList.toggle('iec'))}},'Box resistors (IEC)'),el('button',{ariaPressed:'false',onclick(){this.ariaPressed=String(ta.classList.toggle('raw'))}},'Show the text'));
+ box.append(el('label',{htmlFor:'circuit'},'Draw a circuit'),ta,row);pick(row.firstChild,Object.values(D.circuits)[0]);
+ // the box maker
+ const f=(id,l,o)=>[el('label',{htmlFor:id},l),el(o?.rows?'textarea':'input',{id,spellcheck:false,autocomplete:'off',...o})],[nl,name]=f('chip-name','Name',{type:'text'}),[ll,left]=f('chip-left','Left pins, one a line',{rows:8}),[rl,right]=f('chip-right','Right pins',{rows:8}),view=el('textarea',{id:'chip-text',className:'ohm',spellcheck:false,ariaLabel:'Your box'}),pre=el('div',{className:'row'}),num=el('input',{type:'checkbox',id:'chip-num',checked:true}),told=el('p',{className:'soft',ariaLive:'polite'});
+ const draw=()=>{view.value=chip(name.value,left.value,right.value,num.checked)};for(const x of[name,left,right,num])x.oninput=()=>{draw();for(const b of pre.children)b.ariaPressed='false'};
+ for(const[k,v]of Object.entries(CHIPS))pre.append(el('button',{onclick(){[name,left,right].forEach((x,i)=>{if(!x.isConnected)x.value=v[i];else if(x.value!=v[i])type(x,v[i],0,x.value.length)});if(this.isConnected)this.focus({preventScroll:true});draw();for(const b of pre.children)b.ariaPressed=String(b==this)}},k));
+ box.append(el('h3',{},'Make your own chip'),pre,el('div',{className:'chip'},el('div',{},nl,name,el('div',{className:'pins'},el('div',{},ll,left),el('div',{},rl,right)),el('label',{className:'tick'},num,'Number the pins like a DIP package'),
+  el('p',{className:'soft'},'~ before a name draws a bar over it. An empty line leaves a gap, - is a pin with no name, a number after a name replaces the counted one (VCC 8), and spaces inside a name become _.')),el('div',{},view,el('div',{className:'row'},el('button',{onclick(){const a=ta.value.trimEnd().length;type(ta,(a?'\n\n':'')+view.value,a,ta.value.length);mark(null);this.focus({preventScroll:true});ta.scrollTop=ta.scrollHeight;told.textContent=a?'Added below the circuit above.':'Added to the circuit above.'}},'Add to the circuit'),el('button',{async onclick(){told.textContent=await clip(view.value)?'Copied.':'Could not copy. Select the text and press Ctrl+C.'}},'Copy')),told)));pre.children[3].click();
+ // every part
+ const mods={'<':0,'^':0,'{':0},tiles=[],write=(n,v,kind)=>{const s=kind=='one'||kind=='ic'?'':(mods['<']?'<':'')+(mods['^']?'^':'');return v&&mods['{']?'{'+n+s+'}':'['+n+s+']'},turn=el('div',{className:'row'});
+ for(const[m,l]of[['<','Mirror  <'],['^','Upside down  ^'],['{','Standing  { }']])turn.append(el('button',{ariaPressed:'false',onclick(){this.ariaPressed=String(!!(mods[m]^=1));for(const t of tiles)t()}},l));
+ box.append(el('h3',{},'Parts'),turn,said);
+ for(const[g,list]of D.parts){const grid=el('div',{className:'parts'});box.append(el('h4',{},g),grid);
+  for(const[k,t,n,v,kind]of list){const pic=el('b',{ariaHidden:'true'});tiles.push(()=>{pic.textContent=write(n[0],v,kind);pic.className=pic.textContent[0]=='{'?'up':''});tiles.at(-1)();
+   grid.append(el('button',{title:n.join(', '),ariaLabel:'Add '+t,onclick(){const s=write(n[0],v,kind);type(ta,s);mark(null);this.focus({preventScroll:true});said.textContent='Added '+s+(n.length>1?'. Also typed: '+n.slice(1).join(', '):'')}},pic,el('span',{},t),el('span',{},n.slice(0,2).join(', '))))}}
+ return box};
 const build=()=>{for(const D of DATA){
  const id=D.fam.toLowerCase(),stage=el('div',{className:'stage'+(D.tall?' tall':''),role:'img',ariaLabel:D.fam+' drawing'}),tape=el('div',{className:'tape',ariaHidden:'true'}),inp=el('input',{type:'text',id:'i-'+id,spellcheck:false,autocomplete:'off'}),
   p=new Player(stage,D.fam,D.max||90,tape),play=el('button',{}),off=el('button',{},'Turn the font off'),sec=el('section',{id}),row=el('div',{className:'row'});players.push(p);
@@ -127,7 +164,7 @@ const build=()=>{for(const D of DATA){
   const g=el('div',{className:'gal wide'});D.names.slice(0,22).forEach((n,i)=>{const s=el('div',{className:'stage'}),q=new Player(s,'Valence',30);players.push(q);q.on=false;q.set(n,false);   // finished from the start; pointing at a tile replays its growth
    const run=()=>{if(still||q.on)return;q.on=q.once=true;q.set(n,true)};
    g.append(el('button',{ariaLabel:n,onmouseenter:run,onfocus:run,onclick(){p.on=!still;lab();put(n,true);sec.scrollIntoView({behavior:still?'auto':'smooth'})}},s,el('div',{className:'soft'},n)))});sec.append(k,g)}
- if(id=='ember')sec.append(library());
+ if(id=='ember')sec.append(library());if(id=='ohm')sec.append(bench(D));
  document.getElementById('main').append(sec);document.getElementById('nav').append(el('a',{href:'#'+id},D.title||D.fam));put(D.demo[0],true)}
  tint();matchMedia('(prefers-color-scheme:dark)').addEventListener('change',tint);new MutationObserver(tint).observe(document.documentElement,{attributes:true});
  new ResizeObserver(()=>players.forEach(p=>p.on||p.tick(0))).observe(document.body);for(const p of players)p.tick(0);requestAnimationFrame(loop)};

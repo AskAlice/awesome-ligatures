@@ -2,13 +2,14 @@
 
 # awesome-ligatures
 
-Seven fonts that compute. The behaviour is in the font files: no page script, no Wasm shaper.
+Eight fonts that compute. The behaviour is in the font files: no page script, no Wasm shaper.
 
 | Font | Type this | It does this |
 |---|---|---|
 | Ninefold | 81 characters of Sudoku | solves it |
 | Valence | `Caffeine` or SMILES | draws the molecule, elements coloured |
 | Codon | `ATGGCC...` | writes the protein under the DNA |
+| Ohm | `[r 10k]--[led]--[gnd]` | draws the circuit diagram, over several lines if you like |
 | Plait | `abAcBabC` | weaves a braid; crossings that undo each other pull straight |
 | Refrain | lines split by `/` | colours the rhymes |
 | Fifths | `G4 A4 / C4 D4` | sets the music, marks parallel fifths and octaves |
@@ -22,8 +23,38 @@ Seven fonts that compute. The behaviour is in the font files: no page script, no
     python src/build_ninefold.py && python tests/test_ninefold.py 400
     python src/build_valence.py  && python tests/test_valence.py 3000
     python tests/test_ten.py codon plait refrain fifths dragon   # builds, then checks
+    python src/ohm/build_ohm.py && python tests/test_ohm.py
+    python src/ohm/package.py && python tests/test_ohm_skill.py   # the skill and the release files, in dist/_release
     python src/build_demo.py
     python src/ember/build_ember.py && python tests/test_ember.py   # downloads Fira Code and Nerd Font data to vendor/
+
+## Drawing circuits with Ohm
+
+**[Download Ohm](https://github.com/AskAlice/awesome-ligatures/releases/latest)**: `ohm-1.1.0.zip` has the font to install, a style sheet for the web and a guide. As an npm package:
+
+    npm install https://github.com/AskAlice/awesome-ligatures/releases/download/ohm-v1.1.0/ohm-font-1.1.0.tgz
+
+**As a skill for an LLM.** It teaches the notation, checks a drawing for loose ends, lists what is connected to what, and renders to HTML, SVG or PNG. In Claude Code:
+
+    /plugin marketplace add AskAlice/awesome-ligatures
+    /plugin install ohm@awesome-ligatures
+
+Elsewhere, upload `ohm-skill-1.1.0.zip` from the same release, or copy the folder `plugins/ohm/skills/ohm`. The checker also runs by itself: `python plugins/ohm/skills/ohm/scripts/ohm.py check circuit.txt`.
+
+How to type:
+
+    IN o----                                 .====NE555====.
+            [op^ U1]--.--o OUT            --1!GND       VCC!8--
+        .---          |                   --2!TRIG      DIS!7--
+        +---[r 90k]---'                   --3!OUT       THR!6--
+        {r 10k}                           --4!~RST     CTRL!5--
+        {gnd}                                '============='
+
+- `[r 10k]` lies on the wire, `{r 10k}` stands. Add `<` to mirror a part and `^` to turn it upside down: `[npn< Q2]`, `{d^}`. A transistor with a wire only on its right turns round by itself.
+- Transistor leads, gate and wiper leads and supply pins leave under the middle of the `[name]`; the value, `<` and `^` don't move them.
+- Op-amps, gates, transformers and optocouplers use the lines above and below. Stop those wires right before the column of the `[`.
+- A chip is a box: `=` edges between two `.` or two `'`, and `!` walls. Names go inside against their wall, without spaces; numbers go outside. `~` draws a bar over a name, `o` at a wall is a bubble, `>` or `<` just inside a wall a clock mark. A `+` in an edge is a pin leaving up or down.
+- 105 parts in 184 names: all of them, and a form that writes the box for you, are on the demo page.
 
 `src/ten/kit.py` is the small compiler the last five share; `src/ten/trace.py` prints the glyphs after each pass.
 
@@ -34,6 +65,7 @@ Seven fonts that compute. The behaviour is in the font files: no page script, no
 - Plait cancels undoing pairs but does not recognise every trivial braid. Refrain takes 8 lines.
 - Refrain draws several rows from one line of text, so it needs room below it.
 - Ember Code needs an app that applies standard ligatures. Icons are two cells wide, so text after a name moves left. At most five icons can touch. The drawn icons show two tones of the text colour where the app supports COLR v1 fonts, a grey second tone where it only supports v0, and plain lines elsewhere; Nerd Font symbols stay one tone.
+- Ohm lines up between rows only at the font's normal line height. A font can't see other lines, so corners are typed (`.` goes down, `'` goes up). Values take up to 10 characters without spaces, pin names up to 26. In a value, type `u` for micro and leave out Ω: Chrome treats Greek letters as separate text, which breaks the part. `u` after a digit becomes µ in passives and sources only, not in part numbers. Two `!` on a line, each at the edge of a word, can turn ordinary text into a box. It draws circuits but does not check them. Its letters are Fira Code's, under the licence in `dist/OHM-LICENSE.txt`.
 
 ## Data
 - Compound structures: PubChem (`src/fetch_compounds.py`). Finding layouts needs RDKit (`src/spell_compounds.py`).

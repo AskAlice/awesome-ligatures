@@ -4,6 +4,8 @@ sys.path.insert(0, 'src')
 from build_valence import COLOUR
 sys.path.insert(0, 'src/ember')
 from build_ember import COLOURS
+sys.path.insert(0, 'src/ohm')
+from circuits import CIRCUITS, DEMO
 b64 = lambda p: base64.b64encode(open(p, 'rb').read()).decode()
 rep = lambda n: json.load(open(f'dist/{n}.json', encoding='utf-8'))
 n9, va = rep('ninefold-report'), rep('valence-report')
@@ -21,6 +23,9 @@ file = lambda d: 'EmberCode-Regular' if d['fam'] == 'Ember' else d['fam']
 D = [dict(fam='Ember', title='Ember Code', max=100, demo=E, labels=dict(zip(E, ['Commit notes', 'Badges', 'Colours', 'Logos', 'With code', 'Rating'])),
           what=f'Fira Code with {len(L):,} icons you type by name. Put a name between colons and the font draws it.',
           note='Badges go straight after an icon: +1: to +9:, +check:, +plus:, +minus:, +x: and +dot:. Colour a drawn icon’s fill the same way, as in :heart:+red:. A name right after a letter, digit or colon stays as text, so a:home: is safe. Up to five icons can touch. The Ember set was drawn for this font in two tones of whatever colour the text is; the rest come from Nerd Fonts under their own licences, and logos belong to their owners.'),
+     dict(fam='Ohm', max=44, demo=DEMO, labels=dict(zip(DEMO, ['LED circuit', 'Low-pass filter', 'Crystal radio', 'Mains motor'])), circuits=CIRCUITS, parts=rep('Ohm'),
+          what='Draws circuit diagrams from text. Put a part in square brackets, with its value after a space, and join parts with dashes.',
+          note='Curly brackets stand a part upright: {r 10k}. Add < to mirror it and ^ to turn it upside down: [npn<], {d^}. Between lines, | is wire, . and \' are corners, + joins and o is a terminal. Transistor leads come out under the middle of the name; op-amps take their inputs from the lines above and below. Every part keeps its typed width, so columns stay lined up.'),
      dict(fam='Ninefold', tall=1, max=420, demo=[easy, hard, '55' + easy[2:]], labels={easy: 'Easy', hard: 'Hard', '55' + easy[2:]: 'Contradiction'}, ask='81 characters, with a dot for each blank',
           what='Solves Sudoku. As each clue arrives, the font works out what it can.',
           note=f"It never guesses: hard puzzles stop at pencil marks and contradictions turn red. {n9['puzzles']} generated puzzles, {n9['wrong_digits']} wrong digits, {n9['solved']} solved; a separate solver using the same techniques finished {n9['reference_solved']}."),

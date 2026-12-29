@@ -1,0 +1,1521 @@
+{
+ "version": "1.1.0",
+ "value": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,%+-/:_=#&~*°Ωµ",
+ "longest": 10,
+ "widest": 26,
+ "pin": 26,
+ "inside": "\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~°Ωµ−",
+ "cell": 0.6153846153846154,
+ "row": 1.2307692307692308,
+ "where": {
+  "L": "left",
+  "R": "right",
+  "U": "up",
+  "D": "down",
+  "L+": "left on the line above",
+  "L-": "left on the line below",
+  "R+": "right on the line above",
+  "R-": "right on the line below",
+  "U+": "up past the line above",
+  "D+": "down past the line below"
+ },
+ "parts": {
+  "npn": {
+   "title": "NPN transistor",
+   "group": "Transistors",
+   "names": [
+    "npn",
+    "q",
+    "bjt"
+   ],
+   "kind": "side",
+   "stands": false,
+   "pins": {
+    "L": "B",
+    "U": "C",
+    "D": "E"
+   }
+  },
+  "pnp": {
+   "title": "PNP transistor",
+   "group": "Transistors",
+   "names": [
+    "pnp"
+   ],
+   "kind": "side",
+   "stands": false,
+   "pins": {
+    "L": "B",
+    "U": "E",
+    "D": "C"
+   }
+  },
+  "npnd": {
+   "title": "NPN Darlington",
+   "group": "Transistors",
+   "names": [
+    "npnd",
+    "darl",
+    "darlington"
+   ],
+   "kind": "side",
+   "stands": false,
+   "pins": {
+    "L": "B",
+    "U": "C",
+    "D": "E"
+   }
+  },
+  "pnpd": {
+   "title": "PNP Darlington",
+   "group": "Transistors",
+   "names": [
+    "pnpd"
+   ],
+   "kind": "side",
+   "stands": false,
+   "pins": {
+    "L": "B",
+    "U": "E",
+    "D": "C"
+   }
+  },
+  "npnph": {
+   "title": "phototransistor",
+   "group": "Transistors",
+   "names": [
+    "npnph",
+    "phototransistor"
+   ],
+   "kind": "side",
+   "stands": false,
+   "pins": {
+    "U": "C",
+    "D": "E"
+   }
+  },
+  "nmos": {
+   "title": "N-channel MOSFET",
+   "group": "Transistors",
+   "names": [
+    "nmos",
+    "nfet",
+    "mosfet"
+   ],
+   "kind": "side",
+   "stands": false,
+   "pins": {
+    "L": "G",
+    "U": "D",
+    "D": "S"
+   }
+  },
+  "pmos": {
+   "title": "P-channel MOSFET",
+   "group": "Transistors",
+   "names": [
+    "pmos",
+    "pfet"
+   ],
+   "kind": "side",
+   "stands": false,
+   "pins": {
+    "L": "G",
+    "U": "S",
+    "D": "D"
+   }
+  },
+  "nmosp": {
+   "title": "N MOSFET, body diode",
+   "group": "Transistors",
+   "names": [
+    "nmosp"
+   ],
+   "kind": "side",
+   "stands": false,
+   "pins": {
+    "L": "G",
+    "U": "D",
+    "D": "S"
+   }
+  },
+  "pmosp": {
+   "title": "P MOSFET, body diode",
+   "group": "Transistors",
+   "names": [
+    "pmosp"
+   ],
+   "kind": "side",
+   "stands": false,
+   "pins": {
+    "L": "G",
+    "U": "S",
+    "D": "D"
+   }
+  },
+  "nmosd": {
+   "title": "N MOSFET, depletion",
+   "group": "Transistors",
+   "names": [
+    "nmosd"
+   ],
+   "kind": "side",
+   "stands": false,
+   "pins": {
+    "L": "G",
+    "U": "D",
+    "D": "S"
+   }
+  },
+  "pmosd": {
+   "title": "P MOSFET, depletion",
+   "group": "Transistors",
+   "names": [
+    "pmosd"
+   ],
+   "kind": "side",
+   "stands": false,
+   "pins": {
+    "L": "G",
+    "U": "S",
+    "D": "D"
+   }
+  },
+  "nmos3": {
+   "title": "N MOSFET, 3 leads",
+   "group": "Transistors",
+   "names": [
+    "nmos3"
+   ],
+   "kind": "side",
+   "stands": false,
+   "pins": {
+    "L": "G",
+    "U": "D",
+    "D": "S"
+   }
+  },
+  "pmos3": {
+   "title": "P MOSFET, 3 leads",
+   "group": "Transistors",
+   "names": [
+    "pmos3"
+   ],
+   "kind": "side",
+   "stands": false,
+   "pins": {
+    "L": "G",
+    "U": "S",
+    "D": "D"
+   }
+  },
+  "njf": {
+   "title": "N-channel JFET",
+   "group": "Transistors",
+   "names": [
+    "njf",
+    "njfet",
+    "jfet"
+   ],
+   "kind": "side",
+   "stands": false,
+   "pins": {
+    "L": "G",
+    "U": "D",
+    "D": "S"
+   }
+  },
+  "pjf": {
+   "title": "P-channel JFET",
+   "group": "Transistors",
+   "names": [
+    "pjf",
+    "pjfet"
+   ],
+   "kind": "side",
+   "stands": false,
+   "pins": {
+    "L": "G",
+    "U": "S",
+    "D": "D"
+   }
+  },
+  "igbt": {
+   "title": "IGBT",
+   "group": "Transistors",
+   "names": [
+    "igbt",
+    "nigbt"
+   ],
+   "kind": "side",
+   "stands": false,
+   "pins": {
+    "L": "G",
+    "U": "C",
+    "D": "E"
+   }
+  },
+  "pigbt": {
+   "title": "P-type IGBT",
+   "group": "Transistors",
+   "names": [
+    "pigbt"
+   ],
+   "kind": "side",
+   "stands": false,
+   "pins": {
+    "L": "G",
+    "U": "E",
+    "D": "C"
+   }
+  },
+  "ujt": {
+   "title": "unijunction transistor",
+   "group": "Transistors",
+   "names": [
+    "ujt"
+   ],
+   "kind": "side",
+   "stands": false,
+   "pins": {
+    "L": "E",
+    "U": "B2",
+    "D": "B1"
+   }
+  },
+  "d": {
+   "title": "diode",
+   "group": "Diodes and thyristors",
+   "names": [
+    "d",
+    "diode"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "A",
+    "R": "K"
+   }
+  },
+  "zener": {
+   "title": "zener diode",
+   "group": "Diodes and thyristors",
+   "names": [
+    "zener",
+    "z",
+    "tvs"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "A",
+    "R": "K"
+   }
+  },
+  "schottky": {
+   "title": "Schottky diode",
+   "group": "Diodes and thyristors",
+   "names": [
+    "schottky"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "A",
+    "R": "K"
+   }
+  },
+  "led": {
+   "title": "LED",
+   "group": "Diodes and thyristors",
+   "names": [
+    "led"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "A",
+    "R": "K"
+   }
+  },
+  "photo": {
+   "title": "photodiode",
+   "group": "Diodes and thyristors",
+   "names": [
+    "photo",
+    "photodiode",
+    "pd"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "A",
+    "R": "K"
+   }
+  },
+  "varicap": {
+   "title": "varicap",
+   "group": "Diodes and thyristors",
+   "names": [
+    "varicap",
+    "varactor"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "A",
+    "R": "K"
+   }
+  },
+  "tunnel": {
+   "title": "tunnel diode",
+   "group": "Diodes and thyristors",
+   "names": [
+    "tunnel"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "A",
+    "R": "K"
+   }
+  },
+  "tvsbi": {
+   "title": "two-way TVS",
+   "group": "Diodes and thyristors",
+   "names": [
+    "tvsbi"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "1",
+    "R": "2"
+   }
+  },
+  "crd": {
+   "title": "current regulator diode",
+   "group": "Diodes and thyristors",
+   "names": [
+    "crd",
+    "cld"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "A",
+    "R": "K"
+   }
+  },
+  "scr": {
+   "title": "SCR",
+   "group": "Diodes and thyristors",
+   "names": [
+    "scr",
+    "thyristor"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "A",
+    "R": "K",
+    "D": "G"
+   }
+  },
+  "put": {
+   "title": "programmable UJT",
+   "group": "Diodes and thyristors",
+   "names": [
+    "put"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "A",
+    "R": "K",
+    "D": "G"
+   }
+  },
+  "triac": {
+   "title": "triac",
+   "group": "Diodes and thyristors",
+   "names": [
+    "triac"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "MT2",
+    "R": "MT1",
+    "D": "G"
+   }
+  },
+  "diac": {
+   "title": "diac",
+   "group": "Diodes and thyristors",
+   "names": [
+    "diac",
+    "sidac"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "1",
+    "R": "2"
+   }
+  },
+  "bridge": {
+   "title": "bridge rectifier",
+   "group": "Diodes and thyristors",
+   "names": [
+    "bridge",
+    "rect"
+   ],
+   "kind": "bridge",
+   "stands": false,
+   "pins": {
+    "L": "-",
+    "R": "+",
+    "U+": "~1",
+    "D+": "~2"
+   }
+  },
+  "op": {
+   "title": "op-amp",
+   "group": "Amplifiers and analog chips",
+   "names": [
+    "op",
+    "opamp",
+    "comp",
+    "comparator"
+   ],
+   "kind": "op",
+   "stands": false,
+   "pins": {
+    "L+": "IN-",
+    "L-": "IN+",
+    "R": "OUT"
+   }
+  },
+  "oprail": {
+   "title": "op-amp with supplies",
+   "group": "Amplifiers and analog chips",
+   "names": [
+    "oprail"
+   ],
+   "kind": "op",
+   "stands": false,
+   "pins": {
+    "L+": "IN-",
+    "L-": "IN+",
+    "R": "OUT",
+    "U+": "V+",
+    "D+": "V-"
+   }
+  },
+  "schmitt": {
+   "title": "Schmitt comparator",
+   "group": "Amplifiers and analog chips",
+   "names": [
+    "schmitt"
+   ],
+   "kind": "op",
+   "stands": false,
+   "pins": {
+    "L+": "IN-",
+    "L-": "IN+",
+    "R": "OUT"
+   }
+  },
+  "fda": {
+   "title": "differential amplifier",
+   "group": "Amplifiers and analog chips",
+   "names": [
+    "fda"
+   ],
+   "kind": "op",
+   "stands": false,
+   "pins": {
+    "L+": "IN+",
+    "L-": "IN-",
+    "R+": "OUT-",
+    "R-": "OUT+"
+   }
+  },
+  "ota": {
+   "title": "transconductance amp",
+   "group": "Amplifiers and analog chips",
+   "names": [
+    "ota"
+   ],
+   "kind": "op",
+   "stands": false,
+   "pins": {
+    "L+": "IN-",
+    "L-": "IN+",
+    "R": "OUT",
+    "D": "BIAS"
+   }
+  },
+  "buf": {
+   "title": "buffer or gain stage",
+   "group": "Amplifiers and analog chips",
+   "names": [
+    "buf",
+    "buffer",
+    "gain"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "IN",
+    "R": "OUT"
+   }
+  },
+  "tl431": {
+   "title": "shunt reference",
+   "group": "Amplifiers and analog chips",
+   "names": [
+    "tl431",
+    "ref"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "A",
+    "R": "K",
+    "D": "REF"
+   }
+  },
+  "reg": {
+   "title": "voltage regulator",
+   "group": "Amplifiers and analog chips",
+   "names": [
+    "reg",
+    "ldo"
+   ],
+   "kind": "two",
+   "stands": false,
+   "pins": {
+    "L": "IN",
+    "R": "OUT",
+    "D": "GND"
+   }
+  },
+  "regadj": {
+   "title": "adjustable regulator",
+   "group": "Amplifiers and analog chips",
+   "names": [
+    "regadj",
+    "lm317"
+   ],
+   "kind": "two",
+   "stands": false,
+   "pins": {
+    "L": "IN",
+    "R": "OUT",
+    "D": "ADJ"
+   }
+  },
+  "opto": {
+   "title": "optocoupler",
+   "group": "Amplifiers and analog chips",
+   "names": [
+    "opto",
+    "optocoupler"
+   ],
+   "kind": "quad",
+   "stands": false,
+   "pins": {
+    "L+": "A",
+    "L-": "K",
+    "R+": "C",
+    "R-": "E"
+   }
+  },
+  "mult": {
+   "title": "multiplier",
+   "group": "Amplifiers and analog chips",
+   "names": [
+    "mult",
+    "mixer"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "IN",
+    "R": "OUT",
+    "D": "IN2"
+   }
+  },
+  "sum": {
+   "title": "adder",
+   "group": "Amplifiers and analog chips",
+   "names": [
+    "sum"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "IN",
+    "R": "OUT",
+    "D": "IN2"
+   }
+  },
+  "ic": {
+   "title": "one-line box",
+   "group": "Amplifiers and analog chips",
+   "names": [
+    "ic",
+    "box"
+   ],
+   "kind": "ic",
+   "stands": false,
+   "pins": {
+    "L": "1",
+    "R": "2"
+   }
+  },
+  "r": {
+   "title": "resistor",
+   "group": "Resistors, capacitors, coils",
+   "names": [
+    "r",
+    "res",
+    "resistor"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "1",
+    "R": "2"
+   }
+  },
+  "rvar": {
+   "title": "variable resistor",
+   "group": "Resistors, capacitors, coils",
+   "names": [
+    "rvar",
+    "rheostat"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "1",
+    "R": "2"
+   }
+  },
+  "rtrim": {
+   "title": "preset resistor",
+   "group": "Resistors, capacitors, coils",
+   "names": [
+    "rtrim"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "1",
+    "R": "2"
+   }
+  },
+  "pot": {
+   "title": "potentiometer",
+   "group": "Resistors, capacitors, coils",
+   "names": [
+    "pot",
+    "potentiometer"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "1",
+    "R": "2",
+    "D": "W"
+   }
+  },
+  "ldr": {
+   "title": "light sensor",
+   "group": "Resistors, capacitors, coils",
+   "names": [
+    "ldr"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "1",
+    "R": "2"
+   }
+  },
+  "therm": {
+   "title": "thermistor",
+   "group": "Resistors, capacitors, coils",
+   "names": [
+    "therm",
+    "thermistor"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "1",
+    "R": "2"
+   }
+  },
+  "ntc": {
+   "title": "NTC thermistor",
+   "group": "Resistors, capacitors, coils",
+   "names": [
+    "ntc"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "1",
+    "R": "2"
+   }
+  },
+  "ptc": {
+   "title": "PTC thermistor",
+   "group": "Resistors, capacitors, coils",
+   "names": [
+    "ptc"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "1",
+    "R": "2"
+   }
+  },
+  "mov": {
+   "title": "varistor",
+   "group": "Resistors, capacitors, coils",
+   "names": [
+    "mov",
+    "varistor",
+    "vdr"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "1",
+    "R": "2"
+   }
+  },
+  "c": {
+   "title": "capacitor",
+   "group": "Resistors, capacitors, coils",
+   "names": [
+    "c",
+    "cap",
+    "capacitor"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "1",
+    "R": "2"
+   }
+  },
+  "cp": {
+   "title": "electrolytic",
+   "group": "Resistors, capacitors, coils",
+   "names": [
+    "cp",
+    "ecap",
+    "electrolytic"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "+",
+    "R": "-"
+   }
+  },
+  "cvar": {
+   "title": "variable capacitor",
+   "group": "Resistors, capacitors, coils",
+   "names": [
+    "cvar"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "1",
+    "R": "2"
+   }
+  },
+  "ctrim": {
+   "title": "trimmer capacitor",
+   "group": "Resistors, capacitors, coils",
+   "names": [
+    "ctrim",
+    "trimmer"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "1",
+    "R": "2"
+   }
+  },
+  "l": {
+   "title": "inductor",
+   "group": "Resistors, capacitors, coils",
+   "names": [
+    "l",
+    "ind",
+    "inductor"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "1",
+    "R": "2"
+   }
+  },
+  "lcore": {
+   "title": "iron-cored inductor",
+   "group": "Resistors, capacitors, coils",
+   "names": [
+    "lcore",
+    "choke"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "1",
+    "R": "2"
+   }
+  },
+  "lfer": {
+   "title": "ferrite inductor",
+   "group": "Resistors, capacitors, coils",
+   "names": [
+    "lfer",
+    "ferrite"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "1",
+    "R": "2"
+   }
+  },
+  "xfmr": {
+   "title": "transformer",
+   "group": "Resistors, capacitors, coils",
+   "names": [
+    "xfmr",
+    "transformer"
+   ],
+   "kind": "quad",
+   "stands": false,
+   "pins": {
+    "L+": "P1",
+    "L-": "P2",
+    "R+": "S1",
+    "R-": "S2"
+   }
+  },
+  "xfmrct": {
+   "title": "centre-tapped transformer",
+   "group": "Resistors, capacitors, coils",
+   "names": [
+    "xfmrct"
+   ],
+   "kind": "quad",
+   "stands": false,
+   "pins": {
+    "L+": "P1",
+    "L-": "P2",
+    "R+": "S1",
+    "R-": "S2",
+    "R": "CT"
+   }
+  },
+  "xfmrair": {
+   "title": "air-cored transformer",
+   "group": "Resistors, capacitors, coils",
+   "names": [
+    "xfmrair"
+   ],
+   "kind": "quad",
+   "stands": false,
+   "pins": {
+    "L+": "P1",
+    "L-": "P2",
+    "R+": "S1",
+    "R-": "S2"
+   }
+  },
+  "xtal": {
+   "title": "crystal",
+   "group": "Resistors, capacitors, coils",
+   "names": [
+    "xtal",
+    "crystal"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "1",
+    "R": "2"
+   }
+  },
+  "vcc": {
+   "title": "supply",
+   "group": "Sources and supplies",
+   "names": [
+    "vcc",
+    "vdd"
+   ],
+   "kind": "one",
+   "stands": true,
+   "pins": {
+    "": ""
+   },
+   "up": 1
+  },
+  "gnd": {
+   "title": "ground",
+   "group": "Sources and supplies",
+   "names": [
+    "gnd",
+    "ground"
+   ],
+   "kind": "one",
+   "stands": true,
+   "pins": {
+    "": ""
+   },
+   "up": -1
+  },
+  "vee": {
+   "title": "negative supply",
+   "group": "Sources and supplies",
+   "names": [
+    "vee",
+    "vss"
+   ],
+   "kind": "one",
+   "stands": true,
+   "pins": {
+    "": ""
+   },
+   "up": -1
+  },
+  "agnd": {
+   "title": "signal ground",
+   "group": "Sources and supplies",
+   "names": [
+    "agnd"
+   ],
+   "kind": "one",
+   "stands": true,
+   "pins": {
+    "": ""
+   },
+   "up": -1
+  },
+  "chassis": {
+   "title": "chassis ground",
+   "group": "Sources and supplies",
+   "names": [
+    "chassis"
+   ],
+   "kind": "one",
+   "stands": true,
+   "pins": {
+    "": ""
+   },
+   "up": -1
+  },
+  "cell": {
+   "title": "cell",
+   "group": "Sources and supplies",
+   "names": [
+    "cell"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "+",
+    "R": "-"
+   }
+  },
+  "bat": {
+   "title": "battery",
+   "group": "Sources and supplies",
+   "names": [
+    "bat",
+    "battery"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "+",
+    "R": "-"
+   }
+  },
+  "solar": {
+   "title": "solar cell",
+   "group": "Sources and supplies",
+   "names": [
+    "solar"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "+",
+    "R": "-"
+   }
+  },
+  "vdc": {
+   "title": "DC voltage",
+   "group": "Sources and supplies",
+   "names": [
+    "vdc",
+    "v"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "+",
+    "R": "-"
+   }
+  },
+  "vac": {
+   "title": "AC voltage",
+   "group": "Sources and supplies",
+   "names": [
+    "vac",
+    "ac"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "1",
+    "R": "2"
+   }
+  },
+  "vsq": {
+   "title": "square wave",
+   "group": "Sources and supplies",
+   "names": [
+    "vsq"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "1",
+    "R": "2"
+   }
+  },
+  "vtri": {
+   "title": "triangle wave",
+   "group": "Sources and supplies",
+   "names": [
+    "vtri"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "1",
+    "R": "2"
+   }
+  },
+  "vpulse": {
+   "title": "pulse",
+   "group": "Sources and supplies",
+   "names": [
+    "vpulse"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "1",
+    "R": "2"
+   }
+  },
+  "idc": {
+   "title": "current source",
+   "group": "Sources and supplies",
+   "names": [
+    "idc",
+    "i"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "IN",
+    "R": "OUT"
+   }
+  },
+  "vcvs": {
+   "title": "controlled voltage",
+   "group": "Sources and supplies",
+   "names": [
+    "vcvs",
+    "e",
+    "h",
+    "ccvs"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "+",
+    "R": "-"
+   }
+  },
+  "vccs": {
+   "title": "controlled current",
+   "group": "Sources and supplies",
+   "names": [
+    "vccs",
+    "g",
+    "cccs"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "IN",
+    "R": "OUT"
+   }
+  },
+  "sw": {
+   "title": "switch",
+   "group": "Switches, meters and the rest",
+   "names": [
+    "sw",
+    "switch"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "1",
+    "R": "2"
+   }
+  },
+  "swnc": {
+   "title": "closed switch",
+   "group": "Switches, meters and the rest",
+   "names": [
+    "swnc"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "1",
+    "R": "2"
+   }
+  },
+  "push": {
+   "title": "push button",
+   "group": "Switches, meters and the rest",
+   "names": [
+    "push",
+    "pb",
+    "button"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "1",
+    "R": "2"
+   }
+  },
+  "spdt": {
+   "title": "changeover switch",
+   "group": "Switches, meters and the rest",
+   "names": [
+    "spdt"
+   ],
+   "kind": "spdt",
+   "stands": false,
+   "pins": {
+    "L": "COM",
+    "R+": "1",
+    "R-": "2"
+   }
+  },
+  "coil": {
+   "title": "relay coil",
+   "group": "Switches, meters and the rest",
+   "names": [
+    "coil",
+    "relay"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "1",
+    "R": "2"
+   }
+  },
+  "fuse": {
+   "title": "fuse",
+   "group": "Switches, meters and the rest",
+   "names": [
+    "fuse",
+    "f"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "1",
+    "R": "2"
+   }
+  },
+  "polyfuse": {
+   "title": "resettable fuse",
+   "group": "Switches, meters and the rest",
+   "names": [
+    "polyfuse"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "1",
+    "R": "2"
+   }
+  },
+  "gdt": {
+   "title": "gas discharge tube",
+   "group": "Switches, meters and the rest",
+   "names": [
+    "gdt"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "1",
+    "R": "2"
+   }
+  },
+  "lamp": {
+   "title": "lamp",
+   "group": "Switches, meters and the rest",
+   "names": [
+    "lamp",
+    "bulb"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "1",
+    "R": "2"
+   }
+  },
+  "motor": {
+   "title": "motor",
+   "group": "Switches, meters and the rest",
+   "names": [
+    "motor",
+    "m"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "1",
+    "R": "2"
+   }
+  },
+  "spk": {
+   "title": "speaker",
+   "group": "Switches, meters and the rest",
+   "names": [
+    "spk",
+    "speaker"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "1",
+    "R": "2"
+   }
+  },
+  "mic": {
+   "title": "microphone",
+   "group": "Switches, meters and the rest",
+   "names": [
+    "mic",
+    "microphone"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "1",
+    "R": "2"
+   }
+  },
+  "buzz": {
+   "title": "buzzer",
+   "group": "Switches, meters and the rest",
+   "names": [
+    "buzz",
+    "buzzer"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "1",
+    "R": "2"
+   }
+  },
+  "ant": {
+   "title": "antenna",
+   "group": "Switches, meters and the rest",
+   "names": [
+    "ant",
+    "antenna"
+   ],
+   "kind": "one",
+   "stands": true,
+   "pins": {
+    "": ""
+   },
+   "up": 1
+  },
+  "amp": {
+   "title": "ammeter",
+   "group": "Switches, meters and the rest",
+   "names": [
+    "amp",
+    "ammeter"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "1",
+    "R": "2"
+   }
+  },
+  "volt": {
+   "title": "voltmeter",
+   "group": "Switches, meters and the rest",
+   "names": [
+    "volt",
+    "voltmeter"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "1",
+    "R": "2"
+   }
+  },
+  "ohm": {
+   "title": "ohmmeter",
+   "group": "Switches, meters and the rest",
+   "names": [
+    "ohm",
+    "ohmmeter"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "1",
+    "R": "2"
+   }
+  },
+  "and": {
+   "title": "AND gate",
+   "group": "Logic gates",
+   "names": [
+    "and"
+   ],
+   "kind": "gate",
+   "stands": false,
+   "pins": {
+    "L+": "A",
+    "L-": "B",
+    "R": "Y"
+   }
+  },
+  "nand": {
+   "title": "NAND gate",
+   "group": "Logic gates",
+   "names": [
+    "nand"
+   ],
+   "kind": "gate",
+   "stands": false,
+   "pins": {
+    "L+": "A",
+    "L-": "B",
+    "R": "Y"
+   }
+  },
+  "or": {
+   "title": "OR gate",
+   "group": "Logic gates",
+   "names": [
+    "or"
+   ],
+   "kind": "gate",
+   "stands": false,
+   "pins": {
+    "L+": "A",
+    "L-": "B",
+    "R": "Y"
+   }
+  },
+  "nor": {
+   "title": "NOR gate",
+   "group": "Logic gates",
+   "names": [
+    "nor"
+   ],
+   "kind": "gate",
+   "stands": false,
+   "pins": {
+    "L+": "A",
+    "L-": "B",
+    "R": "Y"
+   }
+  },
+  "xor": {
+   "title": "XOR gate",
+   "group": "Logic gates",
+   "names": [
+    "xor"
+   ],
+   "kind": "gate",
+   "stands": false,
+   "pins": {
+    "L+": "A",
+    "L-": "B",
+    "R": "Y"
+   }
+  },
+  "xnor": {
+   "title": "XNOR gate",
+   "group": "Logic gates",
+   "names": [
+    "xnor"
+   ],
+   "kind": "gate",
+   "stands": false,
+   "pins": {
+    "L+": "A",
+    "L-": "B",
+    "R": "Y"
+   }
+  },
+  "not": {
+   "title": "NOT gate",
+   "group": "Logic gates",
+   "names": [
+    "not",
+    "inv",
+    "inverter"
+   ],
+   "kind": "two",
+   "stands": true,
+   "pins": {
+    "L": "IN",
+    "R": "OUT"
+   }
+  }
+ }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "ohm",
+  "version": "1.1.0",
+  "description": "Draw circuit diagrams as text with the Ohm font, and check their wiring",
+  "author": { "name": "AskAlice", "url": "https://github.com/AskAlice" },
+  "homepage": "https://github.com/AskAlice/awesome-ligatures",
+  "repository": "https://github.com/AskAlice/awesome-ligatures",
+  "license": "OFL-1.1",
+  "keywords": ["circuit", "schematic", "electronics", "font", "ligatures"]
+}
