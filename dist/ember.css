@@ -1,0 +1,38 @@
+/* Ember Code: icons typed by name, such as :rocket:
+
+   <span class="ember duo-red">:rocket:</span>                  red fill, line in the text colour
+   <span class="ember duo-red duo-line-blue">:rocket:</span>    red fill, blue line
+
+   A class works on one icon or on a whole block. duo-line-* sets "color", so it colours letters in the block too.
+   Your own colour, see-through if you like:
+     @font-palette-values --brand { font-family: "Ember Code"; override-colors: 6 rgb(255 0 128 / .5); }
+     .duo-brand { font-feature-settings: "ss20"; font-palette: --brand; }
+   The "font" shorthand resets both properties, so set it on a parent or before these classes. */
+@font-face{font-family:"Ember Code";src:url(EmberCode-Regular.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"Ember Code";src:url(EmberCode-Bold.woff2) format("woff2");font-weight:700}
+/* classes */
+.ember{font-family:"Ember Code",monospace}
+@font-palette-values --duo-red{font-family:"Ember Code",Ember;override-colors:6 #E5484D}
+.duo-red{font-feature-settings:"ss20";font-palette:--duo-red}
+@font-palette-values --duo-orange{font-family:"Ember Code",Ember;override-colors:6 #F76B15}
+.duo-orange{font-feature-settings:"ss20";font-palette:--duo-orange}
+@font-palette-values --duo-yellow{font-family:"Ember Code",Ember;override-colors:6 #E2A336}
+.duo-yellow{font-feature-settings:"ss20";font-palette:--duo-yellow}
+@font-palette-values --duo-green{font-family:"Ember Code",Ember;override-colors:6 #30A46C}
+.duo-green{font-feature-settings:"ss20";font-palette:--duo-green}
+@font-palette-values --duo-teal{font-family:"Ember Code",Ember;override-colors:6 #12A594}
+.duo-teal{font-feature-settings:"ss20";font-palette:--duo-teal}
+@font-palette-values --duo-blue{font-family:"Ember Code",Ember;override-colors:6 #3B82F6}
+.duo-blue{font-feature-settings:"ss20";font-palette:--duo-blue}
+@font-palette-values --duo-purple{font-family:"Ember Code",Ember;override-colors:6 #8E4EC6}
+.duo-purple{font-feature-settings:"ss20";font-palette:--duo-purple}
+@font-palette-values --duo-pink{font-family:"Ember Code",Ember;override-colors:6 #D6409F}
+.duo-pink{font-feature-settings:"ss20";font-palette:--duo-pink}
+.duo-line-red{color:#E5484D}
+.duo-line-orange{color:#F76B15}
+.duo-line-yellow{color:#E2A336}
+.duo-line-green{color:#30A46C}
+.duo-line-teal{color:#12A594}
+.duo-line-blue{color:#3B82F6}
+.duo-line-purple{color:#8E4EC6}
+.duo-line-pink{color:#D6409F}

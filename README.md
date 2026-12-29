@@ -14,9 +14,9 @@ Seven fonts that compute. The behaviour is in the font files: no page script, no
 | Fifths | `G4 A4 / C4 D4` | sets the music, marks parallel fifths and octaves |
 | Dragon | `F=F+F--F+F 60 4` | grows the fractal |
 
-Open `index.html` for the animated demo.
+**[See the animated demo](https://askalice.github.io/awesome-ligatures/)**, or open `index.html`.
 
-**Ember Code** is an icon font for code: Fira Code, the Nerd Font symbols and 155 duotone icons drawn here, all typed by name. `:rocket:` `:python:` `:nf-md-home:` become icons; `:bell:+3:` adds a badge. Search them all in `index.html`. Fonts: `dist/EmberCode-*.ttf`. Credits and licences: `dist/EMBER-CREDITS.md`. Installable files are in `dist/`.
+**Ember Code** is an icon font for code: Fira Code, the Nerd Font symbols and 155 duotone icons drawn here, all typed by name. `:rocket:` `:python:` `:nf-md-home:` become icons; `:bell:+3:` adds a badge and `:bell:+red:` colours the fill (red, orange, yellow, green, teal, blue, purple, pink; drawn icons only). On the web, `dist/ember.css` has classes for the same colours, `duo-red` for the fill and `duo-line-red` for the line, and shows how to add your own. Search them all in `index.html`. Fonts: `dist/EmberCode-*.ttf`. Credits and licences: `dist/EMBER-CREDITS.md`. Installable files are in `dist/`.
 
     pip install fonttools brotli uharfbuzz skia-pathops
     python src/build_ninefold.py && python tests/test_ninefold.py 400

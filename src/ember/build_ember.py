@@ -1,6 +1,7 @@
 """Ember Code: Fira Code + the Nerd Font symbols + drawn icons, all typed by name between colons.
 
   :rocket:            drawn icon             :python:  :md-home:  :nf-md-home:   Nerd Font symbol
+  :bell:+red:         drawn icon with a coloured fill; a badge may follow, :bell:+red:+3:
   :bell:+3:           icon with a badge      a:home: and std::map: are left alone
 
 How a name is read (GSUB, before any of Fira Code's own rules):
@@ -11,6 +12,8 @@ How a name is read (GSUB, before any of Fira Code's own rules):
 
 Drawn icons are duotone: a fill in the text colour at SOFT strength, under the lines at full strength (COLR v1). Renderers
 with only COLR v0 get a see-through grey fill instead, and those with neither get the lines alone.
+A typed colour swaps the icon for a copy whose fill is that palette entry. Feature ss20 swaps in a copy whose fill is
+palette entry CUSTOM, which CSS can set to anything; dist/ember.css has ready-made classes.
 """
 import json, math, os, re, sys, urllib.request, zipfile, io
 sys.path.insert(0, 'src')
@@ -28,6 +31,8 @@ REL, RAW = f'https://github.com/ryanoasis/nerd-fonts/releases/download/{TAG}/Fir
 CELL, SIZE, LOW = 1200, 1700, -160                      # an icon is two cells wide and stands on the text line
 U = SIZE / 24
 BADGE = dict(check='#1C7C2C', plus='#2458D6', minus='#6A6F79', x='#CF2020', dot='#CF2020', **{str(i): '#CF2020' for i in range(1, 10)})
+COLOURS = dict(red='#E5484D', orange='#F76B15', yellow='#E2A336', green='#30A46C', teal='#12A594', blue='#3B82F6', purple='#8E4EC6', pink='#D6409F')
+CUSTOM = 6                                              # palette: 0-4 badges, 5 grey fallback, 6 the ss20 fill, 7 on COLOURS
 SOFT = .32                                              # strength of the second tone
 RUN = 5                                                 # icons that may touch each other, as in :star::star::star:
 SETS = 'fa dev oct cod md linux seti weather fae pom iec custom'.split()   # which set a plain name comes from, best first
@@ -203,9 +208,14 @@ def build(style):
         whole = pathops.op(disc, sym, pathops.PathOp.DIFFERENCE) if b != 'dot' else disc
         add('b:' + b, 0, tt(whole)); add(f'b:{b}.0', 0, tt(disc)); layers['b:' + b] = [(f'b:{b}.0', pal.index(col))]
         if b != 'dot': add(f'b:{b}.1', 0, tt(sym)); layers['b:' + b].append((f'b:{b}.1', 0))
+    # coloured fills: the same two drawings, with the fill in a palette colour
+    tints = {'duo': CUSTOM, **{c: CUSTOM + 1 + i for i, c in enumerate(COLOURS)}}; assert len(pal) + 1 == CUSTOM
+    for c, at in tints.items():
+        for n in D: p = TTGlyphPen({'ember:' + n: None}); p.addComponent('ember:' + n, (1, 0, 0, 1, 0, 0)); layers[add(f't:{c}:{n}', 2 * CELL, p.glyph(dropImpliedOnCurves=False))] = [('soft:' + n, at), ('ember:' + n, 0xFFFF)]
+    for c in COLOURS: add('c:' + c, 0, Glyph())
     # rules
     T = lambda s: tuple(cm[ord(c)] for c in s); blank = lambda n, g: add(n, CELL, Glyph()) and n
-    go, plus = blank(':go', 0), blank('+go', 0); sets = {k.split('-')[0] + '-' for k in J}; pre = sorted(sets | {'nf-' + s for s in sets}, key=len, reverse=True)
+    go, plus, tint = blank(':go', 0), blank('+go', 0), blank('+tint', 0); sets = {k.split('-')[0] + '-' for k in J}; pre = sorted(sets | {'nf-' + s for s in sets}, key=len, reverse=True)
     keys, full = {}, {}
     for n, g in N.items():
         p = next((p for p in pre if n.startswith(p) and len(n) > len(p)), ''); k = p + n[len(p)]
@@ -213,38 +223,42 @@ def build(style):
         full[(keys[k],) + T(n[len(p) + 1:] + ':')] = icon[g]
     f.setGlyphOrder(order); gl.glyphOrder = order; gid = {n: i for i, n in enumerate(order)}
     word = {g for c, g in cm.items() if chr(c).isalnum() and c < 0xE000 or c == 95}; low = set(T('abcdefghijklmnopqrstuvwxyz0123456789')); colon, pl = T(':+')
-    G = f['GSUB'].table; K = 7 * RUN; end = K + len(G.LookupList.Lookup)
+    G = f['GSUB'].table; K = 8 * RUN; end = K + len(G.LookupList.Lookup)
     shift(G.LookupList, K, set())
     icons = set(icon.values()) - {g for g in icon.values() if not gl[g].numberOfContours}
     # One round reads names that stand apart. In :a::b: the second name only shows once the first has become an icon, so rounds repeat.
-    keyed, named, badged = ligas({(go,) + T(k): g for k, g in keys.items()}), ligas(full), ligas({(plus,) + T(b + ':'): 'b:' + b for b in BADGE})
-    undo, unplus = lookup(2, [multi({go: [colon], **{g: list(T(':' + k)) for k, g in keys.items()}})]), lookup(1, [single({plus: pl})])
-    done = icons | {'b:' + b for b in BADGE}; badge = lookup(6, [chain(gid, [icons], [pl], [low], end + 1)])
+    keyed, named, badged = ligas({(go,) + T(k): g for k, g in keys.items()}), ligas(full), ligas({**{(q,) + T(b + ':'): 'b:' + b for q in (plus, tint) for b in BADGE}, **{(tint,) + T(c + ':'): 'c:' + c for c in COLOURS}})
+    undo, unplus = lookup(2, [multi({go: [colon], **{g: list(T(':' + k)) for k, g in keys.items()}})]), lookup(1, [single({plus: pl, tint: pl})])
+    drawn, hue = {'ember:' + n for n in D}, {'c:' + c for c in COLOURS}
+    done = icons | hue | {'b:' + b for b in BADGE}; badge = lookup(6, [chain(gid, [drawn], [pl], [low], end + 2), chain(gid, [icons | hue], [pl], [low], end + 1)])
+    dye = lookup(6, [chain(gid, [], drawn, [['c:' + c]], end + 4 + i) for i, c in enumerate(COLOURS)])
     first = lookup(6, [chain(gid, [word | {colon}], [colon], []), chain(gid, [], [colon], [low], end)]); later = lookup(6, [chain(gid, [done], [colon], [low], end)])
-    main = [l for i in range(RUN) for l in (later if i else first, keyed, named, undo, badge, badged, unplus)]
+    main = [l for i in range(RUN) for l in (later if i else first, keyed, named, undo, badge, badged, unplus, dye)]
     assert len(main) == K
-    G.LookupList.Lookup = main + G.LookupList.Lookup + [lookup(1, [single({colon: go})]), lookup(1, [single({pl: plus})])]; G.LookupList.LookupCount = len(G.LookupList.Lookup)
+    G.LookupList.Lookup = main + G.LookupList.Lookup + [lookup(1, [single({colon: go})]), lookup(1, [single({pl: plus})]), lookup(1, [single({pl: tint})])] + [lookup(1, [single({'ember:' + n: f't:{c}:{n}' for n in D})]) for c in tints]; G.LookupList.LookupCount = len(G.LookupList.Lookup)
     # Fira Code's features keep their (moved) lookups; the names go in "liga", so apps can switch them off
     recs = G.FeatureList.FeatureRecord; [setattr(r.Feature, 'LookupListIndex', [i + K for i in r.Feature.LookupListIndex]) for r in recs]
-    r = ot.FeatureRecord(); r.FeatureTag = 'liga'; r.Feature = ot.Feature(); r.Feature.FeatureParams = None; r.Feature.LookupListIndex, r.Feature.LookupCount = list(range(K)), K
-    old = list(recs); recs.append(r); recs.sort(key=lambda q: q.FeatureTag); to = {i: next(j for j, q in enumerate(recs) if q is o) for i, o in enumerate(old)}; new = next(j for j, q in enumerate(recs) if q is r)
+    old, fresh = list(recs), []
+    for tag, use in ('liga', list(range(K))), ('ss20', [end + 3]):
+        r = ot.FeatureRecord(); r.FeatureTag = tag; r.Feature = ot.Feature(); r.Feature.FeatureParams = None; r.Feature.LookupListIndex, r.Feature.LookupCount = use, len(use); fresh.append(r)
+    recs.extend(fresh); recs.sort(key=lambda q: q.FeatureTag); to = {i: next(j for j, q in enumerate(recs) if q is o) for i, o in enumerate(old)}; new = [j for j, q in enumerate(recs) if any(q is r for r in fresh)]
     G.FeatureList.FeatureCount = len(recs)
     for s in G.ScriptList.ScriptRecord:
         for y in [s.Script.DefaultLangSys] + [l.LangSys for l in s.Script.LangSysRecord]:
-            if y: y.FeatureIndex = sorted([to[i] for i in y.FeatureIndex] + [new]); y.FeatureCount = len(y.FeatureIndex)
+            if y: y.FeatureIndex = sorted([to[i] for i in y.FeatureIndex] + new); y.FeatureCount = len(y.FeatureIndex)
     # everything else
     from fontTools.ttLib.tables._c_m_a_p import CmapSubtable
     for t in f['cmap'].tables:
         if t.format == 12: t.cmap.update(pua)
     rgb = lambda s: tuple(int(s[i:i + 2], 16) / 255 for i in (1, 3, 5)) + (1.0,)
-    TEXT = 0xFFFF; pal_rgb = [rgb(c) for c in pal] + [(.5, .5, .5, .45)]
+    TEXT = 0xFFFF; pal_rgb = [rgb(c) for c in pal] + [(.5, .5, .5, .45), rgb(COLOURS['orange'])] + [rgb(c) for c in COLOURS.values()]
     paint = lambda g, a: {'Format': ot.PaintFormat.PaintGlyph, 'Glyph': g, 'Paint': {'Format': ot.PaintFormat.PaintSolid, 'PaletteIndex': TEXT, 'Alpha': a}}
     f['COLR'] = colr = buildCOLR({'ember:' + n: (ot.PaintFormat.PaintColrLayers, [paint('soft:' + n, SOFT), paint('ember:' + n, 1)]) for n in D}, version=1, glyphMap=gid)
     layers.update({'ember:' + n: [('soft:' + n, len(pal)), ('ember:' + n, TEXT)] for n in D}); flat(colr.table, layers, gid)
     f['CPAL'] = buildCPAL([pal_rgb])
     if 'PfEd' in f: del f['PfEd']
     f['post'].formatType = 3.0; f['maxp'].numGlyphs = len(order)
-    if 'GDEF' in f and f['GDEF'].table.GlyphClassDef: f['GDEF'].table.GlyphClassDef.classDefs.update({n: 1 for n in order if n[:2] in ('i:', 'b:', 'k:') or n.startswith(('ember:', 'soft:'))})
+    if 'GDEF' in f and f['GDEF'].table.GlyphClassDef: f['GDEF'].table.GlyphClassDef.classDefs.update({n: 1 for n in order if n[:2] in ('i:', 'b:', 'k:', 't:', 'c:') or n.startswith(('ember:', 'soft:'))})
     nm = f['name']; nm.names = [q for q in nm.names if q.nameID in (0, 7, 8, 9, 11, 12, 13, 14) and q.platformID == 3]; ps = 'EmberCode-' + style
     for i, s in {1: 'Ember Code', 2: style, 3: ps + ' 1.000', 4: 'Ember Code' + (' Bold' if style == 'Bold' else ''), 5: 'Version 1.000; Fira Code 6.002; Nerd Fonts 3.5.1', 6: ps,
                  10: 'Fira Code with icons typed by name, such as :rocket:. Includes symbols from the Nerd Fonts project; see EMBER-CREDITS.md.'}.items(): nm.setName(s, i, 3, 1, 0x409)
@@ -258,5 +272,25 @@ def build(style):
     print(f'{ps}: {len(D)} drawn, {len(set(icon.values()))} icons, {len(N)} names, {len(order)} glyphs, {os.path.getsize(f"dist/{ps}.ttf") >> 10} KB ttf, {os.path.getsize(f"dist/{ps}.woff2") >> 10} KB woff2')
 
 
+
+def css():
+    """dist/ember.css: the font, and classes that colour the drawn icons."""
+    face = ''.join(f'@font-face{{font-family:"Ember Code";src:url(EmberCode-{s}.woff2) format("woff2");font-weight:{w}}}\n' for s, w in (('Regular', 400), ('Bold', 700)))
+    rule = lambda n, c: f'@font-palette-values --duo-{n}{{font-family:"Ember Code",Ember;override-colors:{CUSTOM} {c}}}\n.duo-{n}{{font-feature-settings:"ss20";font-palette:--duo-{n}}}\n'
+    open('dist/ember.css', 'w', newline='\n').write(f'''/* Ember Code: icons typed by name, such as :rocket:
+
+   <span class="ember duo-red">:rocket:</span>                  red fill, line in the text colour
+   <span class="ember duo-red duo-line-blue">:rocket:</span>    red fill, blue line
+
+   A class works on one icon or on a whole block. duo-line-* sets "color", so it colours letters in the block too.
+   Your own colour, see-through if you like:
+     @font-palette-values --brand {{ font-family: "Ember Code"; override-colors: {CUSTOM} rgb(255 0 128 / .5); }}
+     .duo-brand {{ font-feature-settings: "ss20"; font-palette: --brand; }}
+   The "font" shorthand resets both properties, so set it on a parent or before these classes. */
+{face}/* classes */
+.ember{{font-family:"Ember Code",monospace}}
+''' + ''.join(rule(n, c) for n, c in COLOURS.items()) + ''.join(f'.duo-line-{n}{{color:{c}}}\n' for n, c in COLOURS.items()))
+
+
 if __name__ == '__main__':
-    fetch(); [build(s) for s in sys.argv[1:] or ('Regular', 'Bold')]
+    fetch(); css(); [build(s) for s in sys.argv[1:] or ('Regular', 'Bold')]

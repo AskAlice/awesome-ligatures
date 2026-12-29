@@ -49,6 +49,18 @@ for w in sys.argv[1:] or ('Regular', 'Bold'):
         want = [x for n, b in zip(ns, bs) for x in ([seen[n]] + ([1] if b else []))]
         assert len(r) == len(want) and all(a == b[0] or a == 1 and b[1] == 0 for a, b in zip(want, r)), s
         assert new('see ' + s + ' ok')[4:-3] == r, s
+    # 2b. typed colours and the ss20 fill: right drawings, right palette entry, badges still follow; Nerd Font symbols take no colour
+    tint = lambda g: [(x.LayerGlyph, x.PaletteIndex) for r in [base0[new_order[g]]] for x in C.LayerRecordArray.LayerRecord[r.FirstLayerIndex:r.FirstLayerIndex + r.NumLayers]]
+    pal = F['CPAL'].palettes[0]; assert len(pal) == B.CUSTOM + 1 + len(B.COLOURS)
+    for n in D:
+        r = new(f':{n}:', {'ss20': True}); assert len(r) == 1 and r[0][1] == 2400 and tint(r[0][0]) == [(fill[n], B.CUSTOM), (line[n], 0xFFFF)], n
+        for i, (c, v) in enumerate(B.COLOURS.items()):
+            r = new(f':{n}:+{c}:'); at = B.CUSTOM + 1 + i; e = pal[at]
+            assert [a for _, a in r] == [2400, 0] and tint(r[0][0]) == [(fill[n], at), (line[n], 0xFFFF)] and f'#{e.red:02X}{e.green:02X}{e.blue:02X}' == v, (n, c)
+            s = new(f'x :{n}:+{c}:+3: :{n}:+{c}::{n}:'); assert s[2:4] == r and s[4] == new(f':{n}:+3:')[1] and s[6:8] == r and s[8][0] == own[n] and len(s) == 9, (n, c)
+    for s in (':python:', ':md-home:'): assert new(s + '+red:') == new(s) + old('+red:'), s
+    for s in ('+red:', 'a+red:', ':nosuchname:+red:'): assert new(s) == old(s), s
+    assert new(':home:+redd:')[1:] == old('+redd:')
     # 3. not a name: identical to Fira Code
     same = 0
     def eq(s):
