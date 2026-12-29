@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fonts that compute</title>
+<style>
+@@FACES@@
+:root{color-scheme:light dark;--ink:var(--foreground,light-dark(#1b1d22,#eceae4));--soft:var(--muted-foreground,light-dark(#5d626c,#a2a6af));--rule:var(--border,light-dark(#d5d7dc,#3a3d45));--hot:light-dark(#b84300,#ff8a4c)}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1080px;padding:12px;color:var(--ink);font:16px/1.5 var(--font-sans,system-ui,sans-serif)}
+nav{display:flex;flex-wrap:wrap;gap:4px 18px;padding-bottom:20px;font-size:14px}nav a{color:inherit;text-underline-offset:3px}
+section{padding:32px 0;border-top:1px solid var(--rule);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:12px 40px;align-items:start;scroll-margin-top:8px}
+@media(max-width:700px){section{grid-template-columns:minmax(0,1fr)}}
+h2{font-size:38px;font-weight:400;line-height:1.15;margin:0 0 8px -3px}
+p{margin:0 0 12px;text-wrap:pretty}.soft{color:var(--soft);font-size:14px}.wide{grid-column:1/-1}
+input[type=text]{width:100%;font:17px/1.5 var(--font-mono,ui-monospace,Consolas,monospace);color:inherit;background:transparent;border:1px solid var(--rule);border-radius:6px;padding:9px 11px}
+label{display:block;font-size:14px;margin-bottom:4px}
+:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+button{font:inherit;font-size:14px;color:inherit;background:transparent;border:1px solid var(--rule);border-radius:6px;padding:5px 11px;cursor:pointer;max-width:100%;overflow-wrap:anywhere;text-align:left}
+button:hover{border-color:var(--hot)}
+.stage{position:relative;height:320px;overflow:hidden}.tall{height:420px}
+.ly{position:absolute;left:0;top:0;font-size:100px;line-height:normal;white-space:pre;transform-origin:0 0;font-palette:light}.dark .ly{font-palette:dark}
+.ly span{transition:opacity .2s}.off .ly span{opacity:1!important}
+.off .ly{font-family:var(--font-mono,ui-monospace,monospace)!important;font-size:18px;white-space:pre-wrap;overflow-wrap:anywhere;width:100%;transform:none!important}
+canvas{display:none;position:absolute;inset:0;margin:auto}.board canvas{display:block}.board .ly,.off canvas{display:none!important}.off .board .ly{display:block!important}
+.tape{font:14px/1.6 var(--font-mono,ui-monospace,Consolas,monospace);overflow-wrap:anywhere;min-height:46px;color:var(--soft);margin-top:6px}.tape b{font-weight:400;color:var(--hot)}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(210px,calc(50% - 8px)),1fr));gap:4px 16px}
+.gal button{border-color:transparent;text-align:center}.gal .stage{height:170px}
+textarea,#q{width:100%;font:18px/1.7 Ember;color:inherit;background:transparent;border:1px solid var(--rule);border-radius:6px;padding:9px 12px}
+textarea{height:365px;resize:vertical;white-space:pre;overflow:auto}.off textarea{font-variant-ligatures:none}button[aria-pressed=true]{border-color:var(--hot);color:var(--hot)}
+.icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:4px;margin:12px 0}.icons button{border-color:transparent;padding:10px 4px;text-align:center;min-width:0}.icons button:hover{border-color:var(--hot)}
+.icons b{display:block;font:400 34px/1.3 Ember;height:46px;white-space:pre}.icons span{display:block;font-size:12px;line-height:1.3;color:var(--soft);overflow-wrap:anywhere}
+#said{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:light-dark(#fff,#111);padding:6px 14px;border-radius:6px;font-size:14px;visibility:hidden}
+.key{font-size:14px;font-weight:600}
+</style></head><body>
+<nav id="nav" aria-label="Fonts"></nav><main id="main"></main>
+<script>
+// The fonts do all the solving, checking and drawing. This script only feeds them text, one more character
+// at a time, and moves the view so the result stays in frame.
+const ICONS=@@ICONS@@,SETS=@@SETS@@,SAMPLE=@@SAMPLE@@,DATA=@@DATA@@,NAMES=@@NAMES@@,KEY=@@KEY@@;
+const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+const cx=document.createElement('canvas').getContext('2d',{willReadFrequently:true}),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+// A canvas shapes text one word at a time. Non-breaking spaces keep the line whole, as it is on the page.
+const measure=(fam,s)=>{cx.font='100px '+fam;const m=cx.measureText(s.replaceAll(' ','\u00a0'));return{l:-m.actualBoundingBoxLeft,r:m.actualBoundingBoxRight,a:m.actualBoundingBoxAscent,d:m.actualBoundingBoxDescent,b:m.fontBoundingBoxAscent}};
+const players=[],live=new Set(),seen=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting?live.add(e.target.player):live.delete(e.target.player)));
+// Ninefold does about 0.4 s of solving inside the text shaper for each new board. A worker loads the same font and
+// draws the boards, so the page never waits. If workers are blocked, the page falls back to ordinary text.
+let ink='',bg=null,job=null,boards=new Map();
+const work=()=>{let f;onmessage=async({data:{url,s,ink,n,max}})=>{if(!f){f=new FontFace('Ninefold',url);self.fonts.add(f)}await f.load();
+ const c=new OffscreenCanvas(n,n),x=c.getContext('2d',{willReadFrequently:true});x.font='100px Ninefold';const m=x.measureText(s),l=-m.actualBoundingBoxLeft,r=m.actualBoundingBoxRight,a=m.actualBoundingBoxAscent,d=m.actualBoundingBoxDescent,z=Math.min(.95*n/(r-l),.94*n/(a+d),max/100);
+ x.setTransform(z,0,0,z,n/2-z*(l+r)/2,n/2-z*(d-a)/2);x.fillStyle=ink;x.fillText(s,0,0);const b=await createImageBitmap(x.getImageData(0,0,n,n));postMessage(b,[b])}};
+try{bg=new Worker(URL.createObjectURL(new Blob(['('+work+')()'],{type:'text/javascript'})));bg.onerror=e=>{e.preventDefault();bg=null;for(const p of players)if(p.board)p.set(p.text,p.on)}}catch{bg=null}
+const face=()=>[...document.styleSheets[0].cssRules].find(r=>r.style?.fontFamily=='Ninefold').style.src;
+class Player{
+ constructor(stage,fam,max,tape){Object.assign(this,{stage,fam,max,tape,on:!still,t:0,at:-1,view:null});stage.player=this;
+  this.a=el('div',{className:'ly'});this.b=el('div',{className:'ly'});for(const e of[this.a,this.b])e.style.fontFamily=fam;stage.append(this.a,this.b);seen.observe(stage)}
+ set(text,play=true){this.text=text;const src=this.fam=='Valence'?NAMES[text.trim().toLowerCase()]:undefined;this.wipe=src==='';this.grow=this.fam=='Valence'&&!this.wipe;const s=this.src=src||text;let f=[];
+  if(this.wipe)f=Array(48).fill(s);
+  else if(this.fam=='Ninefold'&&s.length==81){for(let i=0;i<=81;i++)if(!i||s[i-1]!='.')f.push([s.slice(0,i)+'.'.repeat(81-i),i])}
+  else if(this.fam=='Dragon'&&/ [1-8]$/.test(s)){const h=s.slice(0,-1);const e=h.search(/ \d/);for(let i=1;i<=e;i++)if(s[i-1]!=' ')f.push([h.slice(0,i),i]);for(let d=1;d<=+s.slice(-1);d++)for(let j=0;j<3;j++)f.push([h+d,s.length])}
+  else if(this.grow)for(let i=1;i<=s.length;i++)f.push([s,i]);
+  else for(let i=1;i<=s.length;i++){const p=s.slice(0,i);if(p.endsWith(' ')&&i<s.length)continue;f.push([p,i])}
+  this.f=f.map((x,i)=>Array.isArray(x)?x:[x,Math.ceil((i+1)/48*s.length)]);this.dur=this.fam=='Dragon'?f.length*80:Math.min(9000,Math.max(1800,f.length*150));this.t=play&&this.on?0:this.dur;this.at=-1;
+  this.board=!!bg&&this.fam=='Ninefold'&&s.length==81;this.stage.classList.toggle('board',this.board);if(this.fam=='Ninefold'){const k=new Set(this.f.map(x=>x[0]));for(const[q,b]of boards)if(!k.has(q)){b.close();boards.delete(q)}this.old=null}if(this.board&&!this.c)this.stage.append(this.c=el('canvas'));this.cur=null;
+  this.fade=1;this.view=null;this.tick(0)}
+ tick(dt){if(this.board)return this.draw(dt);if(!this.f||!this.f.length){this.a.textContent=this.b.textContent='';return}
+  if(this.on){this.t+=dt;if(this.once&&this.t>=this.dur){this.t=this.dur;this.on=this.once=false}if(this.t>this.dur+2200){this.t=0;this.at=-1;this.view=null;this.a.textContent=''}}
+  const u=Math.min(1,this.t/this.dur),n=this.f.length,i=Math.min(n-1,Math.floor(u*n));
+  if(i!=this.at){const[s,c]=this.f[i];this.at=i;if(this.b.textContent!=s){this.a.textContent=this.b.textContent;this.b.textContent=s;this.sp=null;this.fade=this.on&&this.view?0:1;this.m=measure(this.fam,s)}
+   // A molecule keeps its finished layout. Each character has its own span, and its atom or bond appears when its turn comes.
+   if(this.grow&&i<n-1){if(!this.sp){this.sp=[...s].map(x=>el('span',{},x));this.b.replaceChildren(...this.sp)}this.sp.forEach((e,k)=>e.style.opacity=k<c?1:0)}
+   else if(this.sp){this.b.textContent=s;this.sp=null}
+   if(this.tape){this.tape.replaceChildren(el('b',{},this.src.slice(0,c)),this.src.slice(c))}}
+  this.fade=Math.min(1,this.fade+dt/130);this.b.style.opacity=this.fade;this.a.style.visibility=this.fade<1?'visible':'hidden';
+  this.b.style.clipPath=this.wipe?`inset(-9999px ${100-100*u}% -9999px -9999px)`:'';
+  const W=this.stage.clientWidth,H=this.stage.clientHeight,m=this.m,w=Math.max(1,m.r-m.l),h=Math.max(1,m.a+m.d),z=Math.min(this.max/100,.95*W/w,.94*H/h),
+   to=[z,W/2-z*(m.l+m.r)/2,H/2-z*(m.b+(m.d-m.a)/2)];
+  const q=this.view&&this.on?1-Math.exp(-dt/110):1;this.view=to.map((v,k)=>this.view?this.view[k]+(v-this.view[k])*q:v);
+  const v=this.view,tf=`translate(${v[1]}px,${v[2]}px) scale(${v[0]})`;this.a.style.transform=this.b.style.transform=tf}
+}
+Player.prototype.ask=function(i){if(job||!bg||!ink)return;const N=this.f.length;for(let k=0;k<N;k++){const s=this.f[(i+k)%N][0];if(boards.has(s))continue;const n=this.c.width,mine=job={};
+  bg.onmessage=({data})=>{job=null;if(n==this.c.width&&mine.ink==ink)boards.set(s,data);this.tick(0);if(this.board)this.ask(Math.max(0,this.at))};mine.ink=ink;bg.postMessage({url:face(),s,ink,n,max:this.max*devicePixelRatio});return}};
+Player.prototype.draw=function(dt){const size=Math.min(this.stage.clientWidth,this.stage.clientHeight),n=Math.round(size*devicePixelRatio);if(!n||!ink)return;
+ if(this.c.width!=n||this.ink!=ink){this.c.width=this.c.height=n;this.c.style.width=this.c.style.height=size+'px';this.ink=ink;boards.clear();this.cur=this.old=null;this.at=-1}
+ const t=this.t;if(this.on){this.t+=dt;if(this.t>this.dur+2200)this.t=0}
+ const N=this.f.length,i=Math.min(N-1,Math.floor(Math.min(1,this.t/this.dur)*N)),[s,c]=this.f[i],b=boards.get(s);
+ if(!b){this.t=t;this.ask(i);if(!this.cur)return}
+ else if(i!=this.at){this.at=i;this.old=this.cur;this.cur=b;this.fade=this.old&&this.on?0:1;this.b.textContent=s;this.a.textContent='';this.tape.replaceChildren(el('b',{},this.src.slice(0,c)),this.src.slice(c))}
+ else if(this.fade>=1&&dt)return;
+ this.fade=Math.min(1,this.fade+dt/130);const x=this.c.getContext('2d');x.globalCompositeOperation='copy';x.globalAlpha=this.fade;x.drawImage(this.cur,0,0);
+ if(this.fade<1&&this.old){x.globalCompositeOperation='lighter';x.globalAlpha=1-this.fade;x.drawImage(this.old,0,0)}};
+let last=0;const loop=t=>{const dt=Math.min(60,t-last);last=t;for(const p of players)if(p.on&&(p.once||live.has(p)))p.tick(dt);requestAnimationFrame(loop)};
+const tint=()=>{cx.fillStyle=getComputedStyle(document.body).color;cx.fillRect(0,0,1,1);const[r,g,b]=cx.getImageData(0,0,1,1).data,d=r+g+b>380;document.body.classList.toggle('dark',d);ink=`rgb(${r},${g},${b})`;for(const p of players)if(p.board)p.tick(0);
+ for(const e of document.querySelectorAll('.key'))e.style.color=e.dataset[d?'d':'l']};
+// The searchable list of every icon. Each tile is ordinary text, such as :home:, in the Ember Code font.
+const library=()=>{let set='ember',lim=240,tm;const box=el('div',{className:'wide'}),said=el('div',{id:'said',role:'status'}),q=el('input',{type:'text',id:'q',autocomplete:'off',spellcheck:false,placeholder:'arrow, git, weather'}),
+  ta=el('textarea',{id:'try',spellcheck:false,value:SAMPLE}),row=el('div',{className:'row'}),n=el('p',{className:'soft',ariaLive:'polite'}),grid=el('div',{className:'icons'}),more=el('button',{onclick(){lim+=480;show()}},'Show more');
+ const copy=async s=>{try{await navigator.clipboard.writeText(s)}catch{const t=el('textarea',{value:s});document.body.append(t);t.select();document.execCommand('copy');t.remove()}said.textContent='Copied '+s;said.style.visibility='visible';clearTimeout(tm);tm=setTimeout(()=>said.style.visibility='hidden',1600)};
+ // Best match first: the exact name, then names that start with it; drawn icons before the rest.
+ const rank=(i,w)=>{const a=i[2].split(' ');return(a.includes(w)?0:a.some(x=>x.startsWith(w))?2:4)+(i[0]=='ember'?0:1)};
+ const show=()=>{const w=q.value.toLowerCase().replace(/[:_]/g,' ').split(/[\s-]+/).filter(Boolean),k=w.join('-'),hit=ICONS.filter(i=>(!set||i[0]==set||w.length&&set=='ember')&&w.every(x=>i[2].includes(x)));if(k)hit.sort((a,b)=>rank(a,k)-rank(b,k));
+  n.textContent=hit.length?hit.length.toLocaleString()+(hit.length==1?' icon':' icons')+'. Click one to copy its name.':'Nothing matches. Try a shorter word.';more.hidden=hit.length<=lim;
+  grid.replaceChildren(...hit.slice(0,lim).map(i=>el('button',{title:i[2].split(' ').map(x=>':'+x+':').join('  '),ariaLabel:'Copy '+i[1],onclick(){copy(':'+i[1]+':')}},el('b',{ariaHidden:'true'},':'+i[1]+':'),el('span',{},i[1]))))};
+ for(const[k,l]of SETS)row.append(el('button',{textContent:l,ariaPressed:String(k==set),onclick(){set=k;lim=240;for(const b of row.children)b.ariaPressed=String(b==this);show()}}));
+ q.oninput=()=>{lim=240;show()};box.append(el('label',{htmlFor:'try'},'Write several lines'),ta,el('label',{htmlFor:'q',style:'margin-top:20px'},'Find an icon'),q,row,n,grid,more,said);show();return box};
+const build=()=>{for(const D of DATA){
+ const id=D.fam.toLowerCase(),stage=el('div',{className:'stage'+(D.tall?' tall':''),role:'img',ariaLabel:D.fam+' drawing'}),tape=el('div',{className:'tape',ariaHidden:'true'}),inp=el('input',{type:'text',id:'i-'+id,spellcheck:false,autocomplete:'off'}),
+  p=new Player(stage,D.fam,D.max||90,tape),play=el('button',{}),off=el('button',{},'Turn the font off'),sec=el('section',{id}),row=el('div',{className:'row'});players.push(p);
+ const lab=()=>play.textContent=p.on?'Pause':'Play';lab();
+ const put=(s,go)=>{inp.value=s;p.set(s,go)};
+ play.onclick=()=>{p.on=!p.on;if(p.on&&p.t>=p.dur)p.t=0;lab()};
+ off.onclick=()=>off.textContent=sec.classList.toggle('off')?'Turn the font on':'Turn the font off';
+ inp.oninput=()=>{p.on=false;lab();p.set(inp.value,false)};
+ for(const s of D.demo)row.append(el('button',{onclick(){p.on=!still;lab();put(s,true)}},D.labels?.[s]||s));
+ const h=el('h2',{},D.title||D.fam);h.style.fontFamily=D.fam=='Ninefold'?'Valence':D.fam;h.style.fontFeatureSettings='"calt" 0';
+ sec.append(el('div',{},h,el('p',{},D.what),el('label',{htmlFor:inp.id},D.ask||'Type your own'),inp,row,el('p',{className:'soft'},D.note)),el('div',{},stage,tape,el('div',{className:'row'},play,off)));
+ if(id=='valence'){const dl=el('datalist',{id:'names'});for(const n of D.names)dl.append(el('option',{value:n}));inp.setAttribute('list','names');sec.append(dl);
+  const k=el('div',{className:'row wide'});for(const[n,l,d]of KEY){const e=el('span',{className:'key'},n);e.dataset.l=l;e.dataset.d=d;k.append(e)}
+  const g=el('div',{className:'gal wide'});D.names.slice(0,22).forEach((n,i)=>{const s=el('div',{className:'stage'}),q=new Player(s,'Valence',30);players.push(q);q.on=false;q.set(n,false);   // finished from the start; pointing at a tile replays its growth
+   const run=()=>{if(still||q.on)return;q.on=q.once=true;q.set(n,true)};
+   g.append(el('button',{ariaLabel:n,onmouseenter:run,onfocus:run,onclick(){p.on=!still;lab();put(n,true);sec.scrollIntoView({behavior:still?'auto':'smooth'})}},s,el('div',{className:'soft'},n)))});sec.append(k,g)}
+ if(id=='ember')sec.append(library());
+ document.getElementById('main').append(sec);document.getElementById('nav').append(el('a',{href:'#'+id},D.title||D.fam));put(D.demo[0],true)}
+ tint();matchMedia('(prefers-color-scheme:dark)').addEventListener('change',tint);new MutationObserver(tint).observe(document.documentElement,{attributes:true});
+ new ResizeObserver(()=>players.forEach(p=>p.on||p.tick(0))).observe(document.body);for(const p of players)p.tick(0);requestAnimationFrame(loop)};
+Promise.all(DATA.map(d=>document.fonts.load('100px '+d.fam))).then(build);
+</script></body></html>

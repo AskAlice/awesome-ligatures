@@ -1,0 +1,17 @@
+{
+ "puzzles": 100,
+ "wrong_digits": 0,
+ "solved": 68,
+ "reference_solved": 68,
+ "identical_to_reference": 99,
+ "false_alarms": 0,
+ "contradictions": 83,
+ "contradictions_flagged": 82,
+ "solve_rate_17_25_clues": "21/40",
+ "solve_rate_26_30_clues": "17/29",
+ "solve_rate_31_81_clues": "30/31",
+ "shape_ms_median_max": [
+  25.3,
+  78.4
+ ]
+}

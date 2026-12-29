@@ -1,0 +1,14 @@
+{
+ "names": 185,
+ "names_drawn_by_rules": 165,
+ "named": 36,
+ "named_or_refusal_failures": 0,
+ "random": 500,
+ "exact": 493,
+ "overlapping_layout": 7,
+ "wrong": 0,
+ "shape_ms_median_max": [
+  0.4,
+  0.7
+ ]
+}

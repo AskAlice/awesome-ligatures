@@ -1,0 +1,98 @@
+[
+ {
+  "glyph": "O",
+  "az": 125,
+  "el": 40,
+  "view": "diffuse",
+  "mean": 0.003,
+  "p99": 0.01
+ },
+ {
+  "glyph": "O",
+  "az": 125,
+  "el": 40,
+  "view": "specular",
+  "mean": 0.0419,
+  "p99": 0.2675
+ },
+ {
+  "glyph": "S",
+  "az": 0,
+  "el": 15,
+  "view": "diffuse",
+  "mean": 0.0022,
+  "p99": 0.0086
+ },
+ {
+  "glyph": "S",
+  "az": 0,
+  "el": 15,
+  "view": "specular",
+  "mean": 0.0047,
+  "p99": 0.0813
+ },
+ {
+  "glyph": "S",
+  "az": -140,
+  "el": 60,
+  "view": "diffuse",
+  "mean": 0.0088,
+  "p99": 0.0176
+ },
+ {
+  "glyph": "S",
+  "az": -140,
+  "el": 60,
+  "view": "specular",
+  "mean": 0.0615,
+  "p99": 0.2853
+ },
+ {
+  "glyph": "K",
+  "az": 60,
+  "el": 30,
+  "view": "diffuse",
+  "mean": 0.0047,
+  "p99": 0.0149
+ },
+ {
+  "glyph": "K",
+  "az": 60,
+  "el": 30,
+  "view": "specular",
+  "mean": 0.0227,
+  "p99": 0.2068
+ },
+ {
+  "glyph": "R",
+  "az": -60,
+  "el": 25,
+  "view": "diffuse",
+  "mean": 0.0043,
+  "p99": 0.0132
+ },
+ {
+  "glyph": "R",
+  "az": -60,
+  "el": 25,
+  "view": "specular",
+  "mean": 0.011,
+  "p99": 0.1287
+ },
+ {
+  "glyph": "A",
+  "az": 170,
+  "el": 77,
+  "view": "diffuse",
+  "mean": 0.0048,
+  "p99": 0.0111
+ },
+ {
+  "glyph": "A",
+  "az": 170,
+  "el": 77,
+  "view": "specular",
+  "mean": 0.0389,
+  "p99": 0.2047
+ }
+]
