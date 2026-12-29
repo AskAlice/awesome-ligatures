@@ -73,8 +73,9 @@ def typesheet(fonts, embed=False):
         for i in range(3):
             css.append(f'@font-palette-values --{key}{i}{{font-family:{family};base-palette:{i}}}')
         if not embed:
+            precision = 'text-rendering:geometricPrecision;' if family == 'Ridgeline' else ''
             css.append(f'.{key}{{font:normal 1em/1 {family};white-space:pre;letter-spacing:0;'
-                       'font-variant-ligatures:common-ligatures}')
+                       f'{precision}font-variant-ligatures:common-ligatures}}')
     return '\n'.join(css)
 
 

@@ -2,7 +2,7 @@
 @font-palette-values --ridgeline0{font-family:Ridgeline;base-palette:0}
 @font-palette-values --ridgeline1{font-family:Ridgeline;base-palette:1}
 @font-palette-values --ridgeline2{font-family:Ridgeline;base-palette:2}
-.ridgeline{font:normal 1em/1 Ridgeline;white-space:pre;letter-spacing:0;font-variant-ligatures:common-ligatures}
+.ridgeline{font:normal 1em/1 Ridgeline;white-space:pre;letter-spacing:0;text-rendering:geometricPrecision;font-variant-ligatures:common-ligatures}
 @font-face{font-family:Roseglass;src:url("Roseglass.woff2") format("woff2")}
 @font-palette-values --roseglass0{font-family:Roseglass;base-palette:0}
 @font-palette-values --roseglass1{font-family:Roseglass;base-palette:1}

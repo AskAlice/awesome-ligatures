@@ -95,6 +95,12 @@
       const size = Math.min(stage.clientWidth*1000/box.w, stage.clientHeight*1000/box.h);
       art.style.fontSize = size+'px';
       art.style.marginTop = (500-box.c)*size/1000+'px';
+      if (id === 'ridgeline' && art.offsetWidth) {
+        // Rounded advances add up across a long panorama. Fit the actual
+        // line to its intended width, keeping both end trees in view.
+        const scale = size*box.w/(1000*art.offsetWidth);
+        art.style.transform = 'translate(-50%,-50%) scaleX('+scale+')';
+      }
     }
     function update() {
       raw = strip(input.value.trim());

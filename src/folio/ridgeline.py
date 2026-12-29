@@ -9,6 +9,8 @@ from math import cos, pi, sin
 from random import Random
 
 import pathops
+from fontTools.colorLib.builder import buildCOLR, populateCOLRv0
+from fontTools.ttLib.tables.otTables import PaintFormat as PF
 
 from press import Plate, Press, outline, star
 from kit import SK, scale, stroke_path, tt
@@ -28,7 +30,7 @@ BLEED = 6
 END = W + BLEED
 WATER = 279
 STEPS = 72
-SKY_SPAN = 3        # three intervals plus the overlap fit within one em
+SKY_OVERHANG = 232  # continue beneath the following sky, short of its far edge
 SHORE = (312, 326, 313, 289, 301, 321, 302, 290, 312, 295, 308, 323, 303)
 
 # Sky high, middle, low. All other inks are spot colours.
@@ -61,13 +63,14 @@ def sky_colours(top, middle, bottom, swatches):
     return colours
 
 
-def wash(start, end):
-    """One section of the sky and lake, in panorama coordinates."""
+def wash(first, final):
+    """One section of the sky and lake, relative to its own slope."""
     # At a butt joint every band of the gradient would be antialiased on
     # the same column. Stagger their left edges inside the preceding panel.
     def left(overlap):
-        return max(0, start-overlap)
+        return 0 if first else SKY_OVERHANG-overlap
 
+    end = END if final else W+SKY_OVERHANG
     p = Plate()
     p.rect('water', left(48), 0, end, WATER+1)
     p.rect('waves', left(96), 226, end, WATER)
@@ -79,20 +82,42 @@ def wash(start, end):
     return p
 
 
-def backdrop(f, sizes):
-    # GPU text renderers can batch large glyphs separately and paint one
-    # wide sky over the smaller mountains. Keep the whole scene in the
-    # same size class. Each panel is one em high and at most one em wide.
-    panels, skies = {}, {}
-    for n in sizes:
-        first = (n-2)//SKY_SPAN*SKY_SPAN
-        panels[n] = f.picture(f'sky{n}', wash(first*W, (n-1)*W+BLEED))
-        skies[n] = [panels[k] for k in range(SKY_SPAN+1, n, SKY_SPAN)] + [panels[n]]
-    return skies
+class RidgePress(Press):
+    def color_tables(self, fb, palettes):
+        # Keep both formats. Modern renderers can paint a single gradient
+        # and use explicit clip boxes. Older readers use the banded COLRv0
+        # skyline and the same solid foreground shapes.
+        fb.setupCPAL(list(palettes.values()), paletteLabels=list(palettes))
+        gradient = dict(Format=PF.PaintLinearGradient,
+                        ColorLine=dict(Extend='pad', ColorStop=[
+                            (0, self.inks['s0'], 1), (.57, self.inks['middle'], 1),
+                            (1, self.inks[f's{STEPS-1}'], 1)]),
+                        x0=0, y0=280, x1=0, y1=850, x2=1000, y2=280)
+        paints, clips = {}, {}
+        glyf = fb.font['glyf']
+        for name, layers in self.layers.items():
+            group = []
+            for glyph, ink in layers:
+                if ink == self.inks['clear']:
+                    continue
+                if ink == self.inks['s0']:
+                    # The bottom sky shape covers the rest of the bands.
+                    group.append((PF.PaintGlyph, gradient, glyph))
+                    break
+                group.append((PF.PaintGlyph, (PF.PaintSolid, ink, 1), glyph))
+            paints[name] = (PF.PaintColrLayers, group)
+            # GPU text renderers can paint large glyphs after smaller ones.
+            # Use exactly one em of height for every picture in the run.
+            clips[name] = (min(glyf[g].xMin for g, _ in layers), -150,
+                           max(glyf[g].xMax for g, _ in layers), 850)
+        ids = fb.font.getReverseGlyphMap()
+        colr = buildCOLR(paints, version=1, glyphMap=ids, clipBoxes=clips)
+        populateCOLRv0(colr.table, self.layers, ids)
+        fb.font['COLR'] = colr
 
 
 def match_paint_bounds(f):
-    # Share a transparent, one-unit-wide rule between the foreground
+    # COLRv0 has no clip boxes. Share a transparent rule between the foreground
     # pictures. It gives even a tiny canoe the sky's full vertical bounds
     # without changing the black outlines, spacing or visible colour.
     rule = f.g('extent')
@@ -399,13 +424,12 @@ def edge_trees(right, narrow=False):
 
 
 def make():
-    f = Press(NAME, DESCRIPTION, KEYS+[f's{j}' for j in range(STEPS)]+['clear'],
-              {k: sky_colours(*v)+['00000000'] for k, v in SWATCHES.items()})
-    f.revision = 1.001
+    f = RidgePress(NAME, DESCRIPTION, KEYS+[f's{j}' for j in range(STEPS)]+['middle', 'clear'],
+                   {k: sky_colours(*v)+[v[1], '00000000'] for k, v in SWATCHES.items()})
+    f.revision = 1.002
     num = range(10)
     sizes = range(2, MAX_DIGITS+1)
     opening = f.bracket('0123456789', sizes)
-    sky = backdrop(f, sizes)
     left, right = f.m('west'), f.m('east')
     tail, foot, step = f.g('tail'), f.m('bed'), f.m('step')
     digit = [f.g(f'd{i}') for i in num]
@@ -418,14 +442,23 @@ def make():
     f.ctx([(([*opening.values(), *digit],), read, ())])
     # Duplicate each interior point. One copy ends its left slope and the
     # other begins its right slope. A true two-glyph ligature joins each pair.
-    f.subst({**{g: [*sky[n], left, start[int(c)]] for (n, c), g in opening.items()},
+    f.subst({**{g: [left, start[int(c)]] for (_, c), g in opening.items()},
              **{digit[i]: [end[i], start[i]] for i in num}})
     slopes = {(a, b): f.picture(f'ridge{a}{b}', terrain(a, b)) for a in num for b in num}
     f.liga({**{(start[a], end[b]): v for (a, b), v in slopes.items()},
             **{(start[i], tail): last[i] for i in num}})
-    # Only internal summits need an underlap. Draw it before either slope.
+    # The sky advances with the land. If an engine rounds the advances to
+    # whole pixels, the two layers still finish on exactly the same edge.
     joins = [f.picture(f'join{i}', underlap(i), x=W) for i in num]
-    f.ctx([((), {g: [joins[b], g] for (_, b), g in slopes.items()}, (list(slopes.values()),))])
+
+    def panels(first, final):
+        sky = f.picture(f'sky{int(first)}{int(final)}', wash(first, final))
+        return {g: [sky, g] if final else [sky, joins[b], g] for (_, b), g in slopes.items()}
+
+    f.ctx([(([left],), panels(True, True), (last,)),
+           (([left],), panels(True, False), ()),
+           ((), panels(False, True), (last,)),
+           ((), panels(False, False), ())])
 
     # Find the leftmost global minimum in one prefix scan. A new record
     # survives only if there is no later record inside the same brackets.

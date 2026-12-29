@@ -30,7 +30,7 @@ class Shaped:
         for name_id in (1, 2, 3, 4, 5, 6):
             assert ttf['name'].getDebugName(name_id), (family, name_id)
         assert len(ttf['CPAL'].palettes) == 3
-        assert ttf['COLR'].version == (1 if family == 'Clockwork' else 0)
+        assert ttf['COLR'].version == (1 if family in ('Ridgeline', 'Clockwork') else 0)
         assert {s.FeatureTag for s in ttf['GSUB'].table.FeatureList.FeatureRecord} >= {'liga'}
         assert any(k.SubTable[0].ExtensionLookupType == 4 for k in ttf['GSUB'].table.LookupList.Lookup)
         assert set(range(32, 127)) <= ttf.getBestCmap().keys()
@@ -88,24 +88,32 @@ def ridge(module, a, b, count):
     # renderers. Check actual COLR bounds even in CI without a graphics card.
     for font in (a, b):
         table = font.table
+        colr = table['COLR'].table
         boxes = {}
-        for name, layers in table['COLR'].ColorLayers.items():
-            glyphs = [table['glyf'][layer.name] for layer in layers]
+        fallback = colr.BaseGlyphRecordArray.BaseGlyphRecord
+        assert {r.BaseGlyph for r in fallback} == {r.BaseGlyph for r in colr.BaseGlyphList.BaseGlyphPaintRecord}
+        for record in fallback:
+            name, start = record.BaseGlyph, record.FirstLayerIndex
+            layers = colr.LayerRecordArray.LayerRecord[start:start+record.NumLayers]
+            glyphs = [table['glyf'][layer.LayerGlyph] for layer in layers]
             ink = [glyph for glyph in glyphs if glyph.numberOfContours]
             x0, x1 = min(g.xMin for g in ink), max(g.xMax for g in ink)
             y0, y1 = min(g.yMin for g in ink), max(g.yMax for g in ink)
             key = font.order[table.getGlyphID(name)]
             assert (y0, y1) == (-150, 850) and x1-x0 <= table['head'].unitsPerEm, key
+            clip = colr.ClipList.clips[name]
+            assert (clip.xMin, clip.yMin, clip.xMax, clip.yMax) == (x0, y0, x1, y1), key
             boxes[key] = x0, x1
         for n in range(2, module.MAX_DIGITS+1):
             run, width = font('['+'4'*n+']')
             end = 0
-            for key, x, y in run:
-                if not key.startswith('sky'):
-                    break
+            panels = [(key, x, y) for key, x, y in run if key.startswith('sky')]
+            assert len(panels) == n-1
+            for j, (key, x, y) in enumerate(panels):
                 lo, hi = boxes[key]
-                assert x == y == 0 and 0 <= lo <= end < hi, (key, end, lo, hi)
-                end = hi
+                assert (x, y) == (j*module.W, 0)
+                assert 0 <= x+lo <= end < x+hi, (key, end, lo, hi)
+                end = x+hi
             assert end == width, n
     for bad in ('[1]', '[12', '123]', '[1.2]', '[0 1]', '[3a5]', '[12-34]', '['+'1'*49+']'):
         a.plain(bad)

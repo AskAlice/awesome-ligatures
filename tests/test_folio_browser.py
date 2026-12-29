@@ -65,8 +65,11 @@ def ridge_preview(page):
     ridge_pixels(Image.open(BytesIO(art.screenshot())))
     field = page.locator('#i-ridgeline')
     original = field.input_value()
+    w, h = page.locator('#ridgeline .sheet').evaluate('el=>[el.clientWidth, el.clientHeight]')
     for text in ('09', '90'*24, '9'*48):
         field.fill(text)
+        expected = min(w, h*((len(text)-1)*264+6)/1000)
+        assert abs(art.bounding_box()['width']-expected) < .6, (w, h, text)
         ridge_pixels(Image.open(BytesIO(art.screenshot())), alpine=False)
     field.fill(original)
 
@@ -167,17 +170,22 @@ def controls(page):
     assert 'TURN' in page.locator('#clockwork .type').evaluate('el=>getComputedStyle(el).fontVariationSettings')
 
 
-def png_export(page, family):
+def png_export(page, family, profile=None):
     card = page.locator('#'+family.lower())
     with page.expect_download() as download:
         card.locator('[data-action=png]').click()
     assert download.value.suggested_filename.startswith(family)
     png = Image.open(BytesIO(download.value.path().read_bytes()))
-    assert max(png.size) == 2400 and min(png.size) > 500
+    if profile:
+        units = 264*(len(profile)-1)+6
+        scale = 2400/max(units, 1000)
+        assert png.size == (round(units*scale), round(1000*scale))
+    else:
+        assert max(png.size) == 2400 and min(png.size) > 500
     x, y, right, bottom = png.getbbox()
     assert right-x >= .94*png.width and bottom-y >= .94*png.height
     if family == 'Ridgeline':
-        ridge_pixels(png)
+        ridge_pixels(png, alpine=profile is None)
     return png
 
 
@@ -219,6 +227,9 @@ def package_test(page, folder):
         u,v = round(x*png.width/1152),round(y*png.height/1000)
         assert (247,104,67) in {p[:3] for p in png.crop((u-10,v-10,u+10,v+10)).getdata()}, travel
     controls(page)
+    for profile in ('09', '90'*24):
+        page.locator('#i-ridgeline').fill(profile)
+        png_export(page, 'Ridgeline', profile)
 
     # Minimal use of the web package without the gallery or JavaScript.
     html = '<!doctype html><link rel="stylesheet" href="folio.css"><div style="font-size:200px">'
@@ -227,8 +238,15 @@ def package_test(page, folder):
     (folder/'basic.html').write_text(html+'</div>', encoding='utf-8')
     page.goto((folder/'basic.html').as_uri())
     page.evaluate('document.fonts.ready')
-    for span, advance in zip(page.locator('span').all(), [318, 200, 200, 230.4, 200]):
+    ridge, *others = page.locator('span').all()
+    for span, advance in zip(others, [200, 200, 230.4, 200]):
         assert abs(span.bounding_box()['width']-advance) < 1
+    # At 200 px, Chromium on Windows can round each COLRv1 advance
+    # separately (6 x 52.8 + 1.2). At 500 px they are all integral.
+    width = ridge.bounding_box()['width']
+    assert min(abs(width-318), abs(width-(6*53+1))) < .25, width
+    ridge.evaluate("el=>el.style.fontSize='500px'")
+    assert abs(ridge.bounding_box()['width']-795) < .25
 
 
 def main():
@@ -265,7 +283,7 @@ def main():
         print('Catalogue, controls, direct edits, responsive sizing and downloads OK', flush=True)
         package_test(page, Path(temp))
         assert not errors, errors
-        print('Offline ZIP, 12 PNGs, alternate palettes, tooth travel and bare CSS examples OK')
+        print('Offline ZIP, 14 PNGs, alternate palettes, tooth travel and bare CSS examples OK')
         browser.close()
 
 

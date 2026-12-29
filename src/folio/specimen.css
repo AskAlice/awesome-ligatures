@@ -35,7 +35,7 @@
 }
 .folio #ridgeline .type {cursor:crosshair;touch-action:pan-y}
 .folio :is(#ariadne,#delta) .type {cursor:pointer;touch-action:pan-y}
-.folio #clockwork .type {text-rendering:geometricPrecision}
+.folio :is(#ridgeline,#clockwork) .type {text-rendering:geometricPrecision}
 .folio .message {
   max-width:30ch;text-align:center;margin:0 auto;color:var(--fp-soft);
   position:relative;top:50%;transform:translateY(-50%);
