@@ -2,10 +2,18 @@
 
 # awesome-ligatures
 
-Eight fonts that compute. The behaviour is in the font files: no page script, no Wasm shaper.
+Twelve fonts that draw and compute. The behaviour lives in the font files. An ordinary OpenType text engine does the work.
+
+**[Download the three bracket fonts](dist/Bracket-Fonts.zip)** for desktop and web, with an offline specimen. [How to type them](src/folio/README.md)
+
+![Ridgeline draws a mountain lake, Roseglass spells Alice around a window, and Ariadne solves a maze. The source text is shown under each drawing.](assets/bracket-fonts.png)
 
 | Font | Type this | It does this |
 |---|---|---|
+| [Ridgeline](dist/Ridgeline.ttf) | `[468964201357642]` | turns heights into an alpine lake and places the sun above the lowest pair |
+| [Roseglass](dist/Roseglass.ttf) | `[Alice]` | spells the name clockwise around a stained-glass window |
+| [Ariadne](dist/Ariadne.ttf) | `[S#..E/.#.#./.#.#./...#.]` | finds a shortest path and draws the maze as an isometric island or a flat map |
+| Ember Code | `:bell:+red:+3:` | adds colour and a badge to a named icon |
 | Ninefold | 81 characters of Sudoku | solves it |
 | Valence | `Caffeine` or SMILES | draws the molecule, elements coloured |
 | Codon | `ATGGCC...` | writes the protein under the DNA |
@@ -20,13 +28,26 @@ Eight fonts that compute. The behaviour is in the font files: no page script, no
 **Ember Code** is an icon font for code: Fira Code, the Nerd Font symbols and 155 duotone icons drawn here, all typed by name. `:rocket:` `:python:` `:nf-md-home:` become icons; `:bell:+3:` adds a badge and `:bell:+red:` colours the fill (red, orange, yellow, green, teal, blue, purple, pink; drawn icons only). On the web, `dist/ember.css` has classes for the same colours, `duo-red` for the fill and `duo-line-red` for the line, and shows how to add your own. Search them all in `index.html`. Fonts: `dist/EmberCode-*.ttf`. Credits and licences: `dist/EMBER-CREDITS.md`. Installable files are in `dist/`.
 
     pip install fonttools brotli uharfbuzz skia-pathops
+    python src/build_folio.py && python tests/test_folio.py
     python src/build_ninefold.py && python tests/test_ninefold.py 400
     python src/build_valence.py  && python tests/test_valence.py 3000
     python tests/test_ten.py codon plait refrain fifths dragon   # builds, then checks
     python src/ohm/build_ohm.py && python tests/test_ohm.py
     python src/ohm/package.py && python tests/test_ohm_skill.py   # the skill and the release files, in dist/_release
-    python src/build_demo.py
     python src/ember/build_ember.py && python tests/test_ember.py   # downloads Fira Code and Nerd Font data to vendor/
+    python src/build_demo.py
+
+## Drawing with the bracket fonts
+
+Open `index.html` to drag the mountain peaks, reveal the letters in the glass, or tap a tile to reroute the maze. The specimen copies the bracketed text and can save a 2,400-pixel PNG in any of the three palettes per font.
+
+- **Ridgeline** pairs neighbouring digits to build a continuous skyline. A running minimum in the font tracks the first interval with the lowest sum. It places the sun, the reflection and the canoe together. Use 2–48 digits. Stylistic set 1 shows the samples.
+- **Roseglass** assigns each letter its own combination of glass colour and ornament. The word length controls the angles and repetitions. Use 1–12 letters from A to Z. Stylistic set 1 replaces the ornaments with letters.
+- **Ariadne** uses one start `S`, one exit `E`, `.` for open ground, `#` for a wall and `/` between rows. It accepts rectangles up to 9 by 9. It grows a search one step at a time and follows the parent pointers back from the exit. A cross marks an unreachable exit. Stylistic set 1 selects the overhead view. Set 2 hides the solution.
+
+Keep the brackets and their contents in one text run with standard ligatures enabled. Ariadne also uses mark-to-mark positioning. In apps without COLR colour support the fonts have separate single-ink outlines.
+
+`python src/build_folio.py` builds all three fonts, the web stylesheet and the ZIP. Rebuild the catalogue with `python src/build_demo.py`. The optional browser checks in `python tests/test_folio_browser.py` use Playwright with Chromium and Pillow. On Windows, run `./tests/test_folio_windows.ps1` in PowerShell to check desktop shaping without installing the fonts.
 
 ## Drawing circuits with Ohm
 
@@ -59,7 +80,7 @@ How to type:
 `src/ten/kit.py` is the small compiler the last five share; `src/ten/trace.py` prints the glyphs after each pass.
 
 ## Limits
-- Tested in HarfBuzz 15 and Chrome on Windows. Word, Safari and Adobe apps use other shapers and are untested.
+- Tested in HarfBuzz 15 and Chromium on Windows. The three bracket fonts were also checked in Windows Presentation Foundation in a single colour. Word, Safari and Adobe apps are untested.
 - Ninefold uses singles and locked candidates only. It never guesses, so hard puzzles stop at pencil marks, and a few contradictory boards are not flagged.
 - Valence knows 185 names. 165 become SMILES the rules lay out; 20 are stored drawings. Typed SMILES can have rings of 3, 5 and 6 atoms and 3 branch levels, with rings closed on the branch level where they opened. Handedness is drawn only in stored drawings. About 2% of random molecules draw with colliding atoms. Other input stays plain text.
 - Plait cancels undoing pairs but does not recognise every trivial braid. Refrain takes 8 lines.

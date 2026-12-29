@@ -1,14 +1,28 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fonts that compute</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fonts that draw and compute · Awesome Ligatures</title>
 <style>
 @@FACES@@
 :root{color-scheme:light dark;--ink:var(--foreground,light-dark(#1b1d22,#eceae4));--soft:var(--muted-foreground,light-dark(#5d626c,#a2a6af));--rule:var(--border,light-dark(#d5d7dc,#3a3d45));--hot:light-dark(#b84300,#ff8a4c)}
 *{box-sizing:border-box}
 body{margin:0 auto;max-width:1080px;padding:12px;color:var(--ink);font:16px/1.5 var(--font-sans,system-ui,sans-serif)}
-nav{display:flex;flex-wrap:wrap;gap:4px 18px;padding-bottom:20px;font-size:14px}nav a{color:inherit;text-underline-offset:3px}
-section{padding:32px 0;border-top:1px solid var(--rule);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:12px 40px;align-items:start;scroll-margin-top:8px}
+.intro{display:flex;align-items:center;justify-content:space-between;gap:12px 5%;padding:clamp(12px,2.6vw,30px) 0}
+.intro h1{margin:0 0 0 -.035em;font:normal clamp(2.4rem,6vw,4.5rem)/1 Georgia,"Times New Roman",serif;letter-spacing:-.05em;word-spacing:.02em}
+.intro em{color:var(--hot)}
+.intro p{flex:1;max-width:53ch;margin:0;line-height:1.5;text-wrap:balance}
+nav{display:grid;grid-template-columns:repeat(12,max-content);justify-content:space-between;gap:5px 10px;padding:14px 0;border-top:1px solid var(--rule);font-size:14px}
+nav a{color:inherit;text-underline-offset:4px;text-decoration-color:var(--rule)}
+nav a:hover{color:var(--hot);text-decoration-color:currentColor}
+@media(max-width:900px){nav{grid-template-columns:repeat(6,max-content)}}
+@media(max-width:800px){
+ .intro{flex-direction:column;align-items:flex-start;padding-bottom:18px}
+ .intro h1{font-size:clamp(2.3rem,11vw,3.5rem)}
+ .intro p{font-size:15px;max-width:65ch;text-wrap:pretty}
+}
+@media(max-width:520px){nav{grid-template-columns:repeat(4,max-content)}}
+@media(max-width:350px){nav{grid-template-columns:repeat(3,max-content)}}
+section{padding:32px 0;border-top:1px solid var(--rule);display:grid;grid-template-columns:minmax(288px,5fr) minmax(0,8fr);gap:12px 40px;align-items:start;scroll-margin-top:8px}
 @media(max-width:700px){section{grid-template-columns:minmax(0,1fr)}}
-h2{font-size:38px;font-weight:400;line-height:1.15;margin:0 0 8px -3px}
+h2{font-size:38px;font-weight:400;line-height:1.15;margin:0 0 8px -3px;font-feature-settings:"calt" 0}
 p{margin:0 0 12px;text-wrap:pretty}.soft{color:var(--soft);font-size:14px}.wide{grid-column:1/-1}
 input[type=text]{width:100%;font:17px/1.5 var(--font-mono,ui-monospace,Consolas,monospace);color:inherit;background:transparent;border:1px solid var(--rule);border-radius:6px;padding:9px 11px}
 label{display:block;font-size:14px;margin-bottom:4px}
@@ -36,8 +50,14 @@ textarea.ohm{font-family:Ohm;font-size:22px;line-height:normal;height:330px;padd
 .parts b{display:flex;justify-content:center;font-family:Ohm;font-weight:400;font-size:25px;line-height:104px;height:104px;white-space:pre}.parts b.up{justify-content:flex-start;padding-left:calc(50% - .3em)}.parts span{display:block;font-size:12px;line-height:1.35}.parts span+span{color:var(--soft)}
 h3{font-size:20px;margin:36px 0 8px}h4{font-size:14px;margin:20px 0 4px}.chip{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:24px}.chip textarea:not(.ohm){height:210px;font-size:16px}.pins{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px}.tick{display:flex;gap:8px;align-items:center;margin-top:12px}.tick input{width:auto}@media(max-width:800px){.chip{grid-template-columns:minmax(0,1fr)}}
 .hues{align-items:center;font-size:14px;margin:4px 0}.hues>span:first-child{width:36px}.hues button{display:flex;align-items:center;gap:6px;padding:3px 9px}.hues i{width:12px;height:12px;border-radius:50%;border:1px solid var(--rule)}.hues input{width:34px;height:28px;padding:0;border:0;background:none;cursor:pointer}
+@@FOLIO_STYLES@@
 </style></head><body>
-<nav id="nav" aria-label="Fonts"></nav><main id="main"></main>
+<header class="intro">
+  <h1>These are all <em>fonts.</em></h1>
+  <p>The drawings and calculations come from OpenType rules built into each of these @@COUNT@@ font families. Download <strong>TTF</strong> for desktop or <strong>WOFF2</strong> for the web.</p>
+</header>
+<nav id="nav" aria-label="Fonts">@@NAV@@</nav>
+<main id="main">@@FOLIO@@@@SECTIONS@@</main>
 <script>
 // The fonts do all the solving, checking and drawing. This script only feeds them text, one more character
 // at a time, and moves the view so the result stays in frame.
@@ -150,22 +170,22 @@ const bench=D=>{const box=el('div',{className:'wide'}),ta=el('textarea',{id:'cir
  return box};
 const build=()=>{for(const D of DATA){
  const id=D.fam.toLowerCase(),stage=el('div',{className:'stage'+(D.tall?' tall':''),role:'img',ariaLabel:D.fam+' drawing'}),tape=el('div',{className:'tape',ariaHidden:'true'}),inp=el('input',{type:'text',id:'i-'+id,spellcheck:false,autocomplete:'off'}),
-  p=new Player(stage,D.fam,D.max||90,tape),play=el('button',{}),off=el('button',{},'Turn the font off'),sec=el('section',{id}),row=el('div',{className:'row'});players.push(p);
+  p=new Player(stage,D.fam,D.max||90,tape),play=el('button',{}),off=el('button',{},'Turn the font off'),sec=document.getElementById(id),row=el('div',{className:'row'});players.push(p);
  const lab=()=>play.textContent=p.on?'Pause':'Play';lab();
  const put=(s,go)=>{inp.value=s;p.set(s,go)};
  play.onclick=()=>{p.on=!p.on;if(p.on&&p.t>=p.dur)p.t=0;lab()};
  off.onclick=()=>off.textContent=sec.classList.toggle('off')?'Turn the font on':'Turn the font off';
  inp.oninput=()=>{p.on=false;lab();p.set(inp.value,false)};
  for(const s of D.demo)row.append(el('button',{onclick(){p.on=!still;lab();put(s,true)}},D.labels?.[s]||s));
- const h=el('h2',{},D.title||D.fam);h.style.fontFamily=D.fam=='Ninefold'?'Valence':D.fam;h.style.fontFeatureSettings='"calt" 0';
- sec.append(el('div',{},h,el('p',{},D.what),el('label',{htmlFor:inp.id},D.ask||'Type your own'),inp,row,el('p',{className:'soft'},D.note)),el('div',{},stage,tape,el('div',{className:'row'},play,off)));
+ sec.firstElementChild.append(el('label',{htmlFor:inp.id},D.ask||'Type your own'),inp,row,el('p',{className:'soft'},D.note));
+ sec.append(el('div',{},stage,tape,el('div',{className:'row'},play,off)));
  if(id=='valence'){const dl=el('datalist',{id:'names'});for(const n of D.names)dl.append(el('option',{value:n}));inp.setAttribute('list','names');sec.append(dl);
   const k=el('div',{className:'row wide'});for(const[n,l,d]of KEY){const e=el('span',{className:'key'},n);e.dataset.l=l;e.dataset.d=d;k.append(e)}
   const g=el('div',{className:'gal wide'});D.names.slice(0,22).forEach((n,i)=>{const s=el('div',{className:'stage'}),q=new Player(s,'Valence',30);players.push(q);q.on=false;q.set(n,false);   // finished from the start; pointing at a tile replays its growth
    const run=()=>{if(still||q.on)return;q.on=q.once=true;q.set(n,true)};
    g.append(el('button',{ariaLabel:n,onmouseenter:run,onfocus:run,onclick(){p.on=!still;lab();put(n,true);sec.scrollIntoView({behavior:still?'auto':'smooth'})}},s,el('div',{className:'soft'},n)))});sec.append(k,g)}
  if(id=='ember')sec.append(library());if(id=='ohm')sec.append(bench(D));
- document.getElementById('main').append(sec);document.getElementById('nav').append(el('a',{href:'#'+id},D.title||D.fam));put(D.demo[0],true)}
+ put(D.demo[0],true)}
  tint();matchMedia('(prefers-color-scheme:dark)').addEventListener('change',tint);new MutationObserver(tint).observe(document.documentElement,{attributes:true});
  new ResizeObserver(()=>players.forEach(p=>p.on||p.tick(0))).observe(document.body);for(const p of players)p.tick(0);requestAnimationFrame(loop)};
 Promise.all(DATA.map(d=>document.fonts.load('100px '+d.fam))).then(build);

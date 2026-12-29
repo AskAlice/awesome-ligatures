@@ -1,0 +1,186 @@
+"""Optional Chromium integration test. Run after both builders.
+
+Requires Playwright + Chromium and Pillow. Pass a local catalogue URL as
+the first argument to exercise a running dev server instead of index.html.
+"""
+from io import BytesIO
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
+
+from PIL import Image
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+DIST = ROOT/'dist'
+FONTS = ('Ridgeline', 'Roseglass', 'Ariadne')
+CATALOGUE = FONTS + ('Ember Code', 'Ohm', 'Ninefold', 'Valence', 'Codon', 'Plait', 'Refrain', 'Fifths', 'Dragon')
+
+
+def load(page, url):
+    page.goto(url)
+    page.evaluate('document.fonts.ready')
+    page.wait_for_function("""() => ['Ridgeline','Roseglass','Ariadne'].every(
+        f => [...document.fonts].some(face => face.family === f && face.status === 'loaded'))""")
+    assert page.locator('.folio article').count() == 3
+
+
+def downloads(page, families):
+    for family in families:
+        card = page.locator('article, section').filter(has=page.get_by_role('heading', name=family, exact=True))
+        links = card.locator('p + .font-downloads a[download]')
+        stems = ('EmberCode-Regular', 'EmberCode-Bold') if family == 'Ember Code' else (family,)
+        expected = [stem+ext for stem in stems for ext in ('.ttf', '.woff2')]
+        assert links.count() == len(expected), family
+        for link, name in zip(links.all(), expected):
+            assert family in link.get_attribute('aria-label')
+            with page.expect_download() as download:
+                link.click()
+            assert download.value.suggested_filename == name
+            assert download.value.path().read_bytes() == (DIST/name).read_bytes(), name
+
+
+def controls(page):
+    for name in FONTS:
+        card = page.locator('#'+name.lower())
+        box, art = card.locator('input,textarea'), card.locator('.type')
+        text = box.input_value()
+        assert art.inner_text() == text
+        box.fill('[one two]')
+        assert not art.is_visible() and card.locator('.message').is_visible()
+        assert card.locator('[data-action=png]').is_disabled()
+        box.press('Escape')
+        assert box.input_value() == text and art.is_visible()
+        card.locator('[data-action=next]').click()
+        assert box.input_value() != text and art.inner_text() == box.input_value()
+        box.fill(text[1:-1])
+        assert art.inner_text() == text
+        box.blur()
+        assert box.input_value() == text
+        for index in (1, 2, 0):
+            card.locator(f'[data-palette="{index}"]').click()
+            assert art.evaluate('el=>getComputedStyle(el).fontPalette') == '--'+name.lower()+str(index)
+        for toggle in card.locator('[data-feature]').all():
+            toggle.click()
+            assert toggle.get_attribute('aria-pressed') == 'true'
+            toggle.click()
+            assert toggle.get_attribute('aria-pressed') == 'false'
+
+    page.locator('#i-roseglass').fill('Alder')
+    assert page.locator('#roseglass .type').text_content() == '[Alder]'
+    ridge = page.locator('#ridgeline .type')
+    page.locator('#i-ridgeline').fill('12345')
+    ridge.scroll_into_view_if_needed()
+    rect = ridge.bounding_box()
+    page.mouse.move(rect['x']+.2*rect['width'], rect['y']+.55*rect['height'])
+    page.mouse.down()
+    page.mouse.move(rect['x']+.96*rect['width'], rect['y']+.12*rect['height'])
+    page.mouse.up()
+    assert page.locator('#i-ridgeline').input_value() == '[10369]'
+
+    maze = page.locator('#ariadne .type')
+    source = page.locator('#i-ariadne')
+    source.fill('S..\n.#.\n..E')
+    source.blur()
+    assert source.input_value() == '[S../.#./..E]'
+    maze.scroll_into_view_if_needed()
+    for flat in (False, True):
+        if flat:
+            page.locator('#ariadne [data-feature=ss01]').click()
+        page.evaluate('()=>new Promise(requestAnimationFrame)')
+        rect = maze.bounding_box()
+        x, y = rect['x']+rect['width']/2, rect['y']+rect['height']/2
+        # Hit the top face of the raised central block, then the floor.
+        page.mouse.click(x, y-(0 if flat else .026*rect['height']))
+        assert source.input_value() == '[S../.../..E]', source.input_value()
+        page.mouse.click(x, y)
+        assert source.input_value() == '[S../.#./..E]'
+    # An invalid rectangle must not leave the previous export active.
+    source.fill('[S./##./.E]')
+    assert not maze.is_visible()
+    source.press('Escape')
+
+
+def exported(page, family, preset):
+    card = page.locator('#'+family.lower())
+    card.locator(f'[data-palette="{preset}"]').click()
+    with page.expect_download() as download:
+        card.locator('[data-action=png]').click()
+    png = Image.open(BytesIO(download.value.path().read_bytes()))
+    assert max(png.size) == 2400 and min(png.size) > 500
+    x, y, right, bottom = png.getbbox()
+    assert right-x >= .94*png.width and bottom-y >= .94*png.height
+    colors = png.getcolors(500000)
+    assert colors and len(colors) > 150
+    return {v[:3] for n, v in colors if n > 70 and v[-1] == 255}
+
+
+def package_test(page, folder):
+    # Exercise the exact contents of the downloadable ZIP without a server.
+    archive = DIST/'Bracket-Fonts.zip'
+    with ZipFile(archive) as z:
+        assets = {name+ext for name in FONTS for ext in ('.ttf', '.woff2')} | {'folio.css'}
+        assert set(z.namelist()) == assets | {'README.md', 'Specimen.html'}
+        assert z.testzip() is None
+        for filename in assets:
+            assert z.read(filename) == (DIST/filename).read_bytes()
+        z.extractall(folder)
+    load(page, (folder/'Specimen.html').as_uri())
+    downloads(page, FONTS)
+    # A differently coloured export must contain its selected palette,
+    # not just a picture of the first one. No page-side drawing of glyphs.
+    for family, pair in zip(FONTS, [('f2a284', '5bb0cd'), ('10112b', '290f25'), ('236565', 'ece7d6')]):
+        for i, colour in enumerate(pair):
+            if i:
+                page.locator('#'+family.lower()+' [data-feature=ss01]').click()
+            assert tuple(bytes.fromhex(colour)) in exported(page, family, i), (family, i)
+        page.locator('#'+family.lower()+' [data-feature=ss01]').click()
+    controls(page)
+
+    # Minimal use of the web package without the gallery or JavaScript.
+    html = '<!doctype html><link rel="stylesheet" href="folio.css"><div style="font-size:200px">'
+    for family, text in zip(FONTS, ['[6432017]', '[Irises]', '[S#E/.../###]']):
+        html += f'<span class="{family.lower()}">{text}</span>'
+    (folder/'basic.html').write_text(html+'</div>', encoding='utf-8')
+    page.goto((folder/'basic.html').as_uri())
+    page.evaluate('document.fonts.ready')
+    for span, advance in zip(page.locator('span').all(), [318, 200, 200]):
+        assert abs(span.bounding_box()['width']-advance) < 1
+
+
+def main():
+    url = sys.argv[1] if len(sys.argv) > 1 else (ROOT/'index.html').as_uri()
+    with sync_playwright() as pw, TemporaryDirectory() as temp:
+        browser = pw.chromium.launch()
+        page = browser.new_page(viewport={'width': 1120, 'height': 1250}, reduced_motion='reduce')
+        errors = []
+        page.on('pageerror', lambda exc: errors.append(str(exc)))
+        page.set_default_timeout(10000)
+        load(page, url)
+        page.wait_for_selector('#ohm textarea.ohm')
+        assert 'fonts' in page.locator('h1').inner_text().lower()
+        assert page.locator('#nav a').all_text_contents() == list(CATALOGUE)
+        for width in (1280, 901, 801, 701, 390, 320):
+            page.set_viewport_size({'width': width, 'height': 1100})
+            page.evaluate('()=>new Promise(requestAnimationFrame)')
+            assert page.locator('.folio').evaluate('el=>el.scrollWidth<=el.clientWidth+1'), width
+            assert page.locator('nav, .font-downloads').evaluate_all(
+                'els=>els.every(el=>el.scrollWidth<=el.clientWidth+1)'), width
+            for art in page.locator('.folio .type').all():
+                assert art.evaluate('el=>el.offsetWidth>0 && el.offsetHeight>0')
+        page.set_viewport_size({'width': 1120, 'height': 1250})
+        downloads(page, CATALOGUE)
+        controls(page)
+        with page.expect_download() as zipfile:
+            page.locator('.folio .download a').click()
+        assert zipfile.value.path().read_bytes() == (DIST/'Bracket-Fonts.zip').read_bytes()
+        print('Catalogue, controls, direct edits, responsive sizing and downloads OK', flush=True)
+        package_test(page, Path(temp))
+        assert not errors, errors
+        print('Offline ZIP, six PNGs, alternate palettes and bare CSS examples OK')
+        browser.close()
+
+
+if __name__ == '__main__':
+    main()

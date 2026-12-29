@@ -121,6 +121,12 @@ class Font:
     def subst(f, m):
         if m: h = Lk(2 if any(isinstance(v, list) for v in m.values()) else 1); h.map = m; f.main.append(h)
 
+    def alternate(f, tag, mapping):
+        """An opt-in single substitution at this point in the lookup order."""
+        h = Lk(1)
+        h.tag, h.map = tag, mapping
+        f.main.append(h)
+
     def liga(f, m, ms=None):
         i = f._ms(ms); h = Lk(4, 0x12 if ms is not None else 0, i); h.map = m; f.main.append(h)
 
@@ -143,15 +149,19 @@ class Font:
         f.pos.append((kids, parents, f._ms(ms)))
 
     # ---- output
-    def build(f, out=None):
+    def build(f, out=None, *, feature='calt', palettes=None, timestamp=None, names=None):
         out = out or 'dist/' + f.family
         fb = FontBuilder(1000, isTTF=True); fb.setupGlyphOrder(f.order); fb.setupCharacterMap(f.cmap)
         fb.setupGlyf({x: f.shape.get(x) or Glyph() for x in f.order}); gt = fb.font['glyf']
         fb.setupHorizontalMetrics({x: (max(0, round(f.adv[x])), getattr(gt[x], 'xMin', 0) or 0) for x in f.order})
         fb.setupHorizontalHeader(ascent=f.asc, descent=f.desc_)
-        fb.setupNameTable({'familyName': f.family, 'styleName': 'Regular', 'version': 'Version 1.000', 'description': f.desc})
+        fb.setupNameTable({'familyName': f.family, 'styleName': 'Regular', 'version': 'Version 1.000',
+                           'description': f.desc, **(names or {})})
         fb.setupOS2(sTypoAscender=f.asc, sTypoDescender=f.desc_, sTypoLineGap=0, usWinAscent=f.asc, usWinDescent=-f.desc_); fb.setupPost(keepGlyphNames=False)
-        if f.layers:
+        if palettes:
+            fb.setupCOLR(f.layers, version=0)
+            fb.setupCPAL(list(palettes.values()), paletteLabels=list(palettes))
+        elif f.layers:
             rgb = lambda s: tuple(int(s[i:i + 2], 16) / 255 for i in (1, 3, 5)) + (1.0,)
             fb.setupCOLR(f.layers, version=0); fb.setupCPAL([[rgb(PAL[h][k]) for h in HUES] for k in (0, 1)], paletteTypes=[1, 2])
         F = fb.font; gid = F.getReverseGlyphMap(); cv = {}
@@ -160,7 +170,11 @@ class Font:
             key = frozenset(gs)
             if key not in cv: c = ot.Coverage(); c.glyphs = sorted(key, key=gid.get); cv[key] = c
             return cv[key]
-        lks = f.helpers + f.main; idx = {id(l): n for n, l in enumerate(lks)}
+        lks = f.helpers + f.main
+        features = {}
+        for i, lookup in enumerate(f.main, len(f.helpers)):
+            features.setdefault(getattr(lookup, 'tag', feature), []).append(i)
+        idx = {id(l): n for n, l in enumerate(lks)}
 
         def make(L):
             o = ot.Lookup(); o.LookupFlag, o.LookupType, subs = L.flag, 7, []
@@ -193,7 +207,7 @@ class Font:
                 r = ot.ScriptRecord(); r.ScriptTag = tag; s = r.Script = ot.Script(); s.LangSysRecord, s.LangSysCount = [], 0
                 y = s.DefaultLangSys = ot.DefaultLangSys(); y.LookupOrder, y.ReqFeatureIndex, y.FeatureIndex, y.FeatureCount = None, 0xFFFF, list(range(len(feats))), len(feats); sl.ScriptRecord.append(r)
             return t
-        F['GSUB'] = newTable('GSUB'); F['GSUB'].table = table(ot.GSUB, [make(L) for L in lks], {'calt': list(range(len(f.helpers), len(lks)))})
+        F['GSUB'] = newTable('GSUB'); F['GSUB'].table = table(ot.GSUB, [make(L) for L in lks], features)
         P, feats = [], {}
         if f.adjust:
             o = ot.Lookup(); o.LookupFlag, o.LookupType = 0, 1
@@ -211,6 +225,9 @@ class Font:
         F['GDEF'] = newTable('GDEF'); q = F['GDEF'].table = ot.GDEF(); q.Version = 0x00010002; q.AttachList = q.LigCaretList = q.MarkAttachClassDef = None
         q.GlyphClassDef = ot.GlyphClassDef(); q.GlyphClassDef.classDefs = {x: 3 if x in f.marks else 1 for x in f.order}
         s = q.MarkGlyphSetsDef = ot.MarkGlyphSetsDef(); s.MarkSetTableFormat = 1; s.Coverage = [cov(m) for m in f.sets]; s.MarkSetCount = len(f.sets)
+        if timestamp is not None:
+            F.recalcTimestamp = False
+            F['head'].created = F['head'].modified = timestamp
         F.save(out + '.ttf'); F.flavor = 'woff2'; F.save(out + '.woff2')
         print(f'{f.family}: {len(f.order)} glyphs, {len(f.main)} passes, {os.path.getsize(out + ".woff2") // 1024} KB woff2', flush=True)
         return f

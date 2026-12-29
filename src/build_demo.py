@@ -1,11 +1,13 @@
 """Writes index.html with every built font embedded, so the page is one portable file."""
-import base64, collections, json, os, sys
+import base64, collections, html, json, os, sys
 sys.path.insert(0, 'src')
 from build_valence import COLOUR
 sys.path.insert(0, 'src/ember')
 from build_ember import COLOURS
 sys.path.insert(0, 'src/ohm')
 from circuits import CIRCUITS, DEMO
+from build_folio import FONTS
+from specimen import font_downloads, fragment
 b64 = lambda p: base64.b64encode(open(p, 'rb').read()).decode()
 rep = lambda n: json.load(open(f'dist/{n}.json', encoding='utf-8'))
 n9, va = rep('ninefold-report'), rep('valence-report')
@@ -45,8 +47,23 @@ for n, (what, note) in TEN.items():
 FULL = dict(N='Nitrogen', O='Oxygen', S='Sulfur', P='Phosphorus', F='Fluorine', Cl='Chlorine', Br='Bromine', I='Iodine', B='Boron')
 js = lambda x: json.dumps(x, ensure_ascii=False).replace('</', '<\\/')
 page = open('src/demo.html', encoding='utf-8').read()
+css, samples = fragment(FONTS, 'index')
+# Keep navigation, descriptions and downloads usable before the demo fonts load.
+families = [(f.NAME.lower(), f.NAME) for f in FONTS]
+sections = []
+for d in D:
+    family = d['fam']
+    key, title = family.lower(), d.pop('title', family)
+    families.append((key, title))
+    heading = 'Valence' if family == 'Ninefold' else family
+    sections.append(f'<section id="{key}" aria-labelledby="title-{key}"><div>'
+                    f'<h2 id="title-{key}" style="font-family:{heading}">{html.escape(title)}</h2>'
+                    f'<p>{html.escape(d.pop("what"))}</p>{font_downloads(title)}</div></section>')
+nav = ''.join(f'<a href="#{key}">{html.escape(title)}</a>' for key, title in families)
+page = page.replace('@@FOLIO_STYLES@@', css).replace('@@NAV@@', nav).replace('@@COUNT@@', str(len(families)))
+page = page.replace('@@FOLIO@@', samples).replace('@@SECTIONS@@', '\n'.join(sections))
 for k, x in {'@@FACES@@': '\n'.join(f"@font-face{{font-family:{d['fam']};src:url(data:font/woff2;base64,{b64('dist/' + file(d) + '.woff2')})}}" for d in D), '@@DATA@@': js(D), '@@CSS@@': open('dist/ember.css').read().split('/* classes */')[1].strip(), '@@HUES@@': js(COLOURS), '@@ICONS@@': js(rows), '@@SETS@@': js(sets), '@@SAMPLE@@': js(SAMPLE),
              '@@NAMES@@': js({n.lower(): v.get('smiles', '') for n, v in names.items()}), '@@KEY@@': js([[f'{e} {FULL[e]}', *c] for e, c in COLOUR.items()])}.items(): page = page.replace(k, x)
 assert '@@' not in page
 open('index.html', 'w', encoding='utf-8').write(page)
-print(len(D), 'fonts,', len(page) // 1024, 'KB')
+print(len(families), 'fonts,', len(page) // 1024, 'KB')

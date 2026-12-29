@@ -1,0 +1,142 @@
+/* Scoped so the same specimen can live in the catalogue or by itself. */
+.folio {
+  --fp-ink:var(--foreground,var(--ink,CanvasText));
+  --fp-soft:var(--muted-foreground,var(--soft,GrayText));
+  --fp-rule:var(--border,var(--rule,GrayText));
+  --fp-hover:color-mix(in srgb, var(--fp-ink) 6%, transparent);
+  --fp-mono:var(--font-mono, "Cascadia Mono", Consolas, monospace);
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:4%;
+  font:15px/1.48 var(--font-sans, "Segoe UI", sans-serif);
+  color:var(--fp-ink);padding-bottom:24px;container-type:inline-size;
+}
+.folio *, .folio *::before, .folio *::after {box-sizing:border-box}
+.folio article {min-width:0;border-top:1px solid var(--fp-rule);padding:20px 0 24px;scroll-margin-top:8px}
+.folio #ridgeline {grid-column:1/-1}
+.folio header,.folio .compositor,.folio .options,.folio .tools,.folio .swatches,.folio .entry,.folio .download {
+  display:flex;align-items:center;
+}
+.folio header {gap:12px;min-height:38px}
+.folio .n {font:12px var(--fp-mono);color:var(--fp-soft);align-self:flex-start;margin-top:6px}
+.folio h2 {
+  font:normal 36px/1 Georgia,"Times New Roman",serif;
+  letter-spacing:-.045em;margin:0;
+}
+.folio .tools {margin-left:auto;gap:4px}
+.folio .help {font-size:14px;margin:7px 0 0;line-height:1.45;color:var(--fp-soft);text-wrap:pretty}
+.folio .sheet {position:relative;overflow:hidden;margin:16px auto;min-width:0;isolation:isolate}
+.folio #ridgeline .sheet {height:clamp(150px,27.02cqw,372px)}
+.folio article:not(#ridgeline) .sheet {height:clamp(245px,36cqw,392px)}
+.folio .type {
+  font:normal 100px/1 serif;font-synthesis:none;letter-spacing:0;word-spacing:0;
+  font-variant-ligatures:common-ligatures;white-space:pre;position:absolute;
+  top:50%;left:50%;display:block;width:max-content;transform:translate(-50%,-50%);
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
+}
+.folio #ridgeline .type {cursor:crosshair;touch-action:pan-y}
+.folio #ariadne .type {cursor:pointer;touch-action:pan-y}
+.folio .message {
+  max-width:30ch;text-align:center;margin:0 auto;color:var(--fp-soft);
+  position:relative;top:50%;transform:translateY(-50%);
+}
+.folio [hidden] {display:none!important}
+.folio .compositor {gap:12px;flex-wrap:wrap}
+.folio .entry {flex:1 1 auto;min-width:0;border:1px solid var(--fp-rule);border-radius:6px;overflow:hidden}
+.folio .entry:focus-within {border-color:var(--fp-ink)}
+.folio .entry input[type=text],.folio .entry textarea {
+  appearance:none;flex:1;min-width:0;width:100%;height:40px;
+  background:transparent;color:var(--fp-ink);padding:0 4px 0 11px;font:16px/1.2 var(--fp-mono);
+  letter-spacing:.005em;border:0;border-radius:0;
+}
+.folio .entry textarea {
+  height:auto;field-sizing:content;resize:none;white-space:pre-wrap;overflow-wrap:anywhere;
+  padding:3px 4px 3px 11px;max-height:9em;font-size:13px;line-height:17px;
+}
+.folio .entry:has(textarea) {min-height:42px}
+.folio .entry [aria-invalid=true] {color:var(--destructive,var(--hot,inherit))}
+.folio .entry :is(input,textarea):focus-visible {outline:none}
+.folio .entry:has(:is(input,textarea):focus-visible) {outline:2px solid var(--ring,var(--fp-ink));outline-offset:2px}
+.folio article:not(#ridgeline) .entry {flex-basis:100%}
+.folio .options {gap:8px;flex-wrap:wrap;flex:1 1 auto}
+.folio #ridgeline .options {flex:0 0 auto}
+.folio .swatches {margin-right:auto;gap:4px}
+.folio button,.folio a {
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  cursor:pointer;font:inherit;color:inherit;text-decoration:none;padding:0;
+  font-size:13px;font-weight:500;line-height:1.3;background:none;border:0;
+  border-radius:5px;min-height:32px;white-space:nowrap
+}
+.folio button:disabled {opacity:.45;cursor:default}
+.folio button:hover:not(:disabled),.folio a:hover {background:var(--fp-hover)}
+.folio :is(button,a):focus-visible {outline:2px solid var(--ring,var(--fp-ink));outline-offset:1px}
+.folio .entry button {min-width:36px;height:36px;margin-right:2px}
+.folio .entry button+button {margin-left:0}
+.folio svg {width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.folio .tools button {padding:0 6px;color:var(--fp-soft);font-size:12px;font-family:var(--fp-mono)}
+.folio .tools button:hover {color:var(--fp-ink)}
+.folio .tools svg {width:14px;height:14px}
+.folio .options .toggle {padding:0 10px;border:1px solid var(--fp-rule)}
+.folio .options .toggle[aria-pressed=true] {background:var(--fp-ink);color:var(--background,Canvas);border-color:var(--fp-ink)}
+.folio .swatches button {width:30px;border-radius:50%;min-height:30px;position:relative}
+.folio .swatches i {
+  width:22px;height:22px;border-radius:50%;display:block;
+  background:linear-gradient(145deg,var(--a) 0 33%,var(--b) 33% 66%,var(--c) 66%);
+  box-shadow:inset 0 0 0 1px #0001
+}
+.folio .swatches button[aria-pressed=true] {box-shadow:0 0 0 1.5px var(--fp-ink)}
+.folio .swatches button:hover i {width:24px;height:24px}
+.folio .status {font-size:13px;color:var(--fp-soft);margin:4px 0 0;overflow-wrap:anywhere}
+.folio .status:empty {display:none}
+.folio .download {grid-column:1/-1;gap:12px;justify-content:space-between;padding:12px 0 2px;border-top:1px solid var(--fp-rule)}
+.folio .download span {font:13px/1.5 var(--fp-mono);color:var(--fp-soft)}
+.folio .download a {font-weight:600;font-size:14px;white-space:normal}
+
+/* Shared by the three illustrated samples and the rest of the catalogue. */
+.font-downloads {
+  --link-ink:var(--foreground,var(--ink,CanvasText));
+  --link-paper:var(--background,Canvas);
+  display:grid;grid-template-columns:auto auto;align-items:center;justify-content:start;
+  gap:7px 8px;margin:12px 0 18px;font:13px/1.3 var(--font-sans,"Segoe UI",sans-serif);
+}
+.font-downloads:has(>span) {grid-template-columns:auto auto auto}
+.font-downloads span {color:var(--soft,GrayText);padding-right:4px}
+.font-downloads a[download] {
+  display:inline-flex;gap:7px;align-items:center;justify-content:center;min-height:38px;
+  padding:0 12px;border:1px solid var(--border,var(--rule,GrayText));border-radius:6px;
+  color:var(--link-ink);font:inherit;font-weight:600;text-decoration:none;
+}
+.font-downloads a[download$=".ttf"] {
+  color:var(--link-paper);background:var(--link-ink);border-color:var(--link-ink);
+}
+.font-downloads a[download]:hover {color:var(--link-paper);background:var(--hot,Highlight);border-color:var(--hot,Highlight)}
+.font-downloads svg {width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:840px) {
+  .font-downloads a[download] {padding:0 8px;gap:5px}
+  .font-downloads span {padding:0}
+}
+@media (max-width:760px) {
+  .folio header {gap:8px}
+  .folio h2 {font-size:31px}
+  .folio .help {font-size:13px}
+  .folio .options {gap:6px}
+  .folio .options .toggle {padding:0 8px;font-size:12px}
+  .folio .n {font-size:11px}
+  .folio .tools {gap:0}
+  .folio .tools button {padding:0 4px}
+  .folio .download {flex-wrap:wrap}
+}
+@media (max-width:650px) {
+  .folio {grid-template-columns:minmax(0,1fr);padding-bottom:12px}
+  .folio article {padding:16px 0 20px}
+  .folio article:not(#ridgeline) .sheet {height:clamp(245px,78cqw,345px)}
+  .folio #ariadne .sheet {height:clamp(213px,67cqw,332px)}
+  .folio #ridgeline .sheet {height:clamp(100px,27.02cqw,200px)}
+  .folio #ridgeline .entry {flex-basis:100%}
+  .folio #ridgeline .options {flex:1 1 auto}
+  .folio .tools button {font-size:13px;padding:0 6px}
+  .folio .compositor {gap:9px}
+}
+@media (max-width:340px) {
+  .folio .n {display:none}
+  .folio h2 {font-size:26px}
+  .folio .options .toggle {padding:0 6px}
+}

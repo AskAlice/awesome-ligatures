@@ -1,0 +1,29 @@
+<article id="@@ID@@" aria-labelledby="title-@@ID@@">
+  <header>
+    <span class="n" aria-hidden="true">@@NO@@</span>
+    <h2 id="title-@@ID@@">@@FAMILY@@</h2>
+    @@TOOLS@@
+  </header>
+  <p class="help" id="help-@@ID@@">@@HELP@@</p>
+  @@DOWNLOADS@@
+  <div class="sheet">
+    <span class="type" style="font-family:@@FAMILY@@" role="img" aria-label="@@DESC@@">@@SAMPLE@@</span>
+    <p class="message" hidden></p>
+  </div>
+  <div class="compositor">
+    <div class="entry">
+      @@FIELD@@
+      <button type="button" data-action="next" title="Next example" aria-label="Next @@FAMILY@@ example">
+        <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M2.5 8a7.7 7.7 0 0 1 13.7-3L18 7m0-5v5h-5M17.5 12a7.7 7.7 0 0 1-13.7 3L2 13m0 5v-5h5"/></svg>
+      </button>
+      <button type="button" data-action="copy" title="Copy bracketed text" aria-label="Copy @@FAMILY@@ text">
+        <svg aria-hidden="true" viewBox="0 0 20 20"><rect x="6.5" y="6.5" width="10.5" height="11" rx="1.5"/><path d="M12.5 3.5v-1H4A1.5 1.5 0 0 0 2.5 4v8.5h1"/></svg>
+      </button>
+    </div>
+    <div class="options">
+      <div class="swatches" role="group" aria-label="@@FAMILY@@ colours">@@SWATCHES@@</div>
+      @@OPTIONS@@
+    </div>
+  </div>
+  <p class="status" role="status"></p>
+</article>

@@ -1,0 +1,70 @@
+# Windows desktop regression test. Load the actual TTF files into WPF without
+# installing them. Run in an STA PowerShell session from any working directory.
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName PresentationFramework
+$fontDirectory = [Uri]::new((Resolve-Path -LiteralPath "$PSScriptRoot/../dist").Path + '\')
+
+function Get-FolioGlyphRun {
+    param([string]$Family, [string]$Text, [bool]$First, [bool]$Second)
+    $block = [System.Windows.Controls.TextBlock]::new()
+    $block.FontFamily = [Windows.Media.FontFamily]::new($fontDirectory, "./$Family.ttf#$Family")
+    $block.FontSize = 1000
+    $block.Typography.StandardLigatures = $true
+    $block.Typography.StylisticSet1 = $First
+    $block.Typography.StylisticSet2 = $Second
+    $block.Text = $Text
+    $infinite = [double]::PositiveInfinity
+    $block.Measure([Windows.Size]::new($infinite, $infinite))
+    $block.Arrange([Windows.Rect]::new($block.DesiredSize))
+    $block.UpdateLayout()
+    $group = [Windows.Media.VisualTreeHelper]::GetDrawing($block)
+    $runs = @($group.Children.Children | Where-Object { $_ -is [Windows.Media.GlyphRunDrawing] })
+    if ($runs.Count -ne 1) { throw "Expected one run of $Family for $Text" }
+    return $runs[0].GlyphRun
+}
+
+$total = 0
+foreach ($w in 1..9) {
+    foreach ($h in 1..9) {
+        if ($w * $h -eq 1) { continue }
+        $rows = ('.' * $w + '/') * $h
+        $text = '[S' + $rows.Substring(1, $rows.Length - 3) + 'E]'
+        foreach ($plan in $false, $true) {
+            foreach ($hidden in $false, $true) {
+                $run = Get-FolioGlyphRun Ariadne $text $plan $hidden
+                if ($run.GlyphIndices.Count -ne (1 + $h * ($w + 1))) {
+                    throw "Unexpected number of glyphs in $text"
+                }
+                for ($j = 0; $j -lt $h; $j++) {
+                    for ($i = 0; $i -lt $w; $i++) {
+                        $u = $i - ($w - 1) / 2
+                        $v = $j - ($h - 1) / 2
+                        $point = $run.GlyphOffsets[1 + $j * ($w + 1) + $i]
+                        if ($plan) {
+                            $x, $y = (500 + 100*$u), (350 - 100*$v)
+                        } else {
+                            $x, $y = (500 + 52*($u-$v)), (350 - 30*($u+$v))
+                        }
+                        if ([Math]::Abs($point.X-$x) -gt 0.1 -or [Math]::Abs($point.Y-$y) -gt 0.1) {
+                            throw "Bad tile at ($i,$j) in $text. Expected ($x,$y), got $point"
+                        }
+                    }
+                }
+                $total++
+            }
+        }
+    }
+}
+Write-Output "Ariadne: $total WPF boards, all tile positions correct."
+foreach ($item in @(@('Roseglass', '[Alice]', 1000), @('Ridgeline', '[468964201357642]', 3702))) {
+    $base = Get-FolioGlyphRun $item[0] $item[1] $false $false
+    $labels = Get-FolioGlyphRun $item[0] $item[1] $true $false
+    foreach ($run in $base, $labels) {
+        $advance = ($run.AdvanceWidths | Measure-Object -Sum).Sum
+        if ([Math]::Abs($advance-$item[2]) -gt 0.1) { throw "Bad width for $($item[1])" }
+    }
+    if (($base.GlyphIndices -join ',') -eq ($labels.GlyphIndices -join ',')) {
+        throw "Stylistic set 1 had no effect on $($item[0])"
+    }
+    Write-Output "$($item[0]): WPF advance and optional labels correct."
+}
