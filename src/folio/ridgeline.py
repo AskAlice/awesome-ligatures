@@ -11,7 +11,7 @@ from random import Random
 import pathops
 
 from press import Plate, Press, outline, star
-from kit import SK, scale, stroke_path
+from kit import SK, scale, stroke_path, tt
 
 NAME = 'Ridgeline'
 SAMPLES = [
@@ -24,10 +24,11 @@ DESCRIPTION = 'A mountain panorama drawn from a row of heights. The sun follows 
 PROMPT = 'Type 2 to 48 digits inside square brackets'
 MAX_DIGITS = 48
 W = 264
-BLEED = 6           # painted under the next block to prevent antialiasing seams
+BLEED = 6
 END = W + BLEED
 WATER = 279
 STEPS = 72
+SKY_SPAN = 3        # three intervals plus the overlap fit within one em
 SHORE = (312, 326, 313, 289, 301, 321, 302, 290, 312, 295, 308, 323, 303)
 
 # Sky high, middle, low. All other inks are spot colours.
@@ -60,16 +61,45 @@ def sky_colours(top, middle, bottom, swatches):
     return colours
 
 
-def wash(width):
+def wash(start, end):
+    """One section of the sky and lake, in panorama coordinates."""
+    # At a butt joint every band of the gradient would be antialiased on
+    # the same column. Stagger their left edges inside the preceding panel.
+    def left(overlap):
+        return max(0, start-overlap)
+
     p = Plate()
-    p.rect('water', 0, 0, width, WATER+1)
-    p.rect('waves', 0, 226, width, WATER)
-    p.rect('shine', 0, 182, width, 235)
-    p.rect('shine', 0, 0, width, 55)
-    p.rect('s0', 0, WATER, width, 1000)
+    p.rect('water', left(48), 0, end, WATER+1)
+    p.rect('waves', left(96), 226, end, WATER)
+    p.rect('shine', left(144), 182, end, 235)
+    p.rect('shine', left(96), 0, end, 55)
+    p.rect('s0', left(48), WATER, end, 1000)
     for j in range(1, STEPS):
-        p.rect(f's{j}', 0, 430+570*j/STEPS, width, 1000)
+        p.rect(f's{j}', left(48+2*j), 430+570*j/STEPS, end, 1000)
     return p
+
+
+def backdrop(f, sizes):
+    # GPU text renderers can batch large glyphs separately and paint one
+    # wide sky over the smaller mountains. Keep the whole scene in the
+    # same size class. Each panel is one em high and at most one em wide.
+    panels, skies = {}, {}
+    for n in sizes:
+        first = (n-2)//SKY_SPAN*SKY_SPAN
+        panels[n] = f.picture(f'sky{n}', wash(first*W, (n-1)*W+BLEED))
+        skies[n] = [panels[k] for k in range(SKY_SPAN+1, n, SKY_SPAN)] + [panels[n]]
+    return skies
+
+
+def match_paint_bounds(f):
+    # Share a transparent, one-unit-wide rule between the foreground
+    # pictures. It gives even a tiny canoe the sky's full vertical bounds
+    # without changing the black outlines, spacing or visible colour.
+    rule = f.g('extent')
+    f.shape[rule] = tt(outline([(0, -150), (0, 850), (1, 850), (1, -150)]))
+    for name, layers in f.layers.items():
+        if not name.startswith('sky'):
+            layers.insert(0, (rule, f.inks['clear']))
 
 
 def sun_y(score):
@@ -128,6 +158,18 @@ def below(p, colour, ridge, bottom, mono=0):
 
 def height(value):
     return 437+43*value
+
+
+def underlap(value):
+    """Back both sides of an interior join, even at subpixel sizes."""
+    p = Plate()
+    for colour, y, drop in [('air', 550+12*value, 96), ('face', height(value), 96),
+                            ('foothill', 364+6*value, 24)]:
+        # The taper stays below both ridges even at a sharp 0-9-0 peak.
+        top = y-10
+        p.fill(colour, [(-48, WATER), (-48, top-drop), (0, top),
+                        (48, top-drop), (48, WATER)])
+    return p
 
 
 def survey(value, edge):
@@ -357,12 +399,13 @@ def edge_trees(right, narrow=False):
 
 
 def make():
-    f = Press(NAME, DESCRIPTION, KEYS+[f's{j}' for j in range(STEPS)],
-              {k: sky_colours(*v) for k, v in SWATCHES.items()})
+    f = Press(NAME, DESCRIPTION, KEYS+[f's{j}' for j in range(STEPS)]+['clear'],
+              {k: sky_colours(*v)+['00000000'] for k, v in SWATCHES.items()})
+    f.revision = 1.001
     num = range(10)
     sizes = range(2, MAX_DIGITS+1)
     opening = f.bracket('0123456789', sizes)
-    sky = {n: f.picture(f'sky{n}', wash((n-1)*W+BLEED)) for n in sizes}
+    sky = backdrop(f, sizes)
     left, right = f.m('west'), f.m('east')
     tail, foot, step = f.g('tail'), f.m('bed'), f.m('step')
     digit = [f.g(f'd{i}') for i in num]
@@ -375,11 +418,14 @@ def make():
     f.ctx([(([*opening.values(), *digit],), read, ())])
     # Duplicate each interior point. One copy ends its left slope and the
     # other begins its right slope. A true two-glyph ligature joins each pair.
-    f.subst({**{g: [sky[n], left, start[int(c)]] for (n, c), g in opening.items()},
+    f.subst({**{g: [*sky[n], left, start[int(c)]] for (n, c), g in opening.items()},
              **{digit[i]: [end[i], start[i]] for i in num}})
     slopes = {(a, b): f.picture(f'ridge{a}{b}', terrain(a, b)) for a in num for b in num}
     f.liga({**{(start[a], end[b]): v for (a, b), v in slopes.items()},
             **{(start[i], tail): last[i] for i in num}})
+    # Only internal summits need an underlap. Draw it before either slope.
+    joins = [f.picture(f'join{i}', underlap(i), x=W) for i in num]
+    f.ctx([((), {g: [joins[b], g] for (_, b), g in slopes.items()}, (list(slopes.values()),))])
 
     # Find the leftmost global minimum in one prefix scan. A new record
     # survives only if there is no later record inside the same brackets.
@@ -426,4 +472,5 @@ def make():
              **{g: [] for g in held},
              **{g: f.picture(f'sun{i}', solar(i)) for i, g in enumerate(best)},
              'flock': f.picture('birds', geese())})
+    match_paint_bounds(f)
     return f

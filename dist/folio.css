@@ -13,11 +13,6 @@
 @font-palette-values --ariadne1{font-family:Ariadne;base-palette:1}
 @font-palette-values --ariadne2{font-family:Ariadne;base-palette:2}
 .ariadne{font:normal 1em/1 Ariadne;white-space:pre;letter-spacing:0;font-variant-ligatures:common-ligatures}
-@font-face{font-family:Parallax;src:url("Parallax.woff2") format("woff2")}
-@font-palette-values --parallax0{font-family:Parallax;base-palette:0}
-@font-palette-values --parallax1{font-family:Parallax;base-palette:1}
-@font-palette-values --parallax2{font-family:Parallax;base-palette:2}
-.parallax{font:normal 1em/1 Parallax;white-space:pre;letter-spacing:0;font-variant-ligatures:common-ligatures}
 @font-face{font-family:Clockwork;src:url("Clockwork.woff2") format("woff2")}
 @font-palette-values --clockwork0{font-family:Clockwork;base-palette:0}
 @font-palette-values --clockwork1{font-family:Clockwork;base-palette:1}

@@ -11,7 +11,7 @@
 }
 .folio *, .folio *::before, .folio *::after {box-sizing:border-box}
 .folio article {min-width:0;border-top:1px solid var(--fp-rule);padding:20px 0 24px;scroll-margin-top:8px}
-.folio :is(#ridgeline,#parallax) {grid-column:1/-1}
+.folio #ridgeline {grid-column:1/-1}
 .folio header,.folio .compositor,.folio .options,.folio .tools,.folio .swatches,.folio .entry,.folio .download {
   display:flex;align-items:center;
 }
@@ -26,7 +26,6 @@
 .folio .sheet {position:relative;overflow:hidden;margin:16px auto;min-width:0;isolation:isolate}
 .folio #ridgeline .sheet {height:clamp(150px,27.02cqw,372px)}
 .folio :is(#roseglass,#ariadne) .sheet {height:clamp(245px,36cqw,392px)}
-.folio #parallax .sheet {height:clamp(150px,40.2cqw,445px)}
 .folio :is(#clockwork,#delta) .sheet {height:clamp(300px,42cqw,455px)}
 .folio .type {
   font:normal 100px/1 serif;font-synthesis:none;letter-spacing:0;word-spacing:0;
@@ -58,9 +57,9 @@
 .folio .entry [aria-invalid=true] {color:var(--destructive,var(--hot,inherit))}
 .folio .entry :is(input,textarea):focus-visible {outline:none}
 .folio .entry:has(:is(input,textarea):focus-visible) {outline:2px solid var(--ring,var(--fp-ink));outline-offset:2px}
-.folio article:not(#ridgeline,#parallax) .entry {flex-basis:100%}
+.folio article:not(#ridgeline) .entry {flex-basis:100%}
 .folio .options {gap:8px;flex-wrap:wrap;flex:1 1 auto}
-.folio :is(#ridgeline,#parallax) .options {flex:0 0 auto}
+.folio #ridgeline .options {flex:0 0 auto}
 .folio .swatches {margin-right:auto;gap:4px}
 .folio button,.folio a {
   display:inline-flex;align-items:center;justify-content:center;gap:6px;
@@ -102,7 +101,7 @@
 .folio .download span {font:13px/1.5 var(--fp-mono);color:var(--fp-soft)}
 .folio .download a {font-weight:600;font-size:14px;white-space:normal}
 
-/* Shared by the three illustrated samples and the rest of the catalogue. */
+/* Shared by the illustrated samples and the rest of the catalogue. */
 .font-downloads {
   --link-ink:var(--foreground,var(--ink,CanvasText));
   --link-paper:var(--background,Canvas);
@@ -143,8 +142,8 @@
   .folio #ariadne .sheet {height:clamp(213px,67cqw,332px)}
   .folio #ridgeline .sheet {height:clamp(100px,27.02cqw,200px)}
   .folio :is(#clockwork,#delta) .sheet {height:clamp(245px,95cqw,433px)}
-  .folio :is(#ridgeline,#parallax) .entry {flex-basis:100%}
-  .folio :is(#ridgeline,#parallax) .options {flex:1 1 auto}
+  .folio #ridgeline .entry {flex-basis:100%}
+  .folio #ridgeline .options {flex:1 1 auto}
   .folio .tools button {font-size:13px;padding:0 6px}
   .folio .compositor {gap:9px}
 }

@@ -70,25 +70,6 @@ foreach ($item in @(@('Roseglass', '[Alice]', 1000), @('Ridgeline', '[4689642013
     Write-Output "$($item[0]): WPF advance and optional labels correct."
 }
 
-foreach ($n in 1..8) {
-    $text = '[' + 'A' * $n + '|' + 'B' * $n + ']'
-    $scene = Get-FolioGlyphRun Parallax $text $false $false
-    if ($scene.GlyphIndices.Count -ne (3*$n+2)) { throw "Bad Parallax glyph count in $text" }
-    for ($i=0; $i -lt $n; $i++) {
-        $wall = $scene.GlyphOffsets[1+3*$i]
-        $block = $scene.GlyphOffsets[3+3*$i]
-        if ([math]::Abs($wall.X-72-144*$i) -gt .1 -or [math]::Abs($block.X-552-288*$i) -gt .1) {
-            throw "Bad projection at $i in $text"
-        }
-    }
-    foreach ($right in $false,$true) {
-        $view = Get-FolioGlyphRun Parallax $text (!$right) $right
-        $advance = ($view.AdvanceWidths | Measure-Object -Sum).Sum
-        if ([math]::Abs($advance-30*(6*$n+2)) -gt .1) { throw "Bad wall advance in $text" }
-    }
-}
-Write-Output "Parallax: 8 WPF galleries and 16 wall views correct."
-
 foreach ($w in 2..9) {
     foreach ($h in 2..9) {
         $rows = foreach ($i in 1..$h) { '987654321'.Substring(0,$w) }

@@ -11,7 +11,7 @@ from itertools import permutations, product
 from math import atan2, cos, hypot, pi, sin
 from pathlib import Path
 from random import Random
-from string import ascii_letters, ascii_uppercase, digits
+from string import ascii_letters, digits
 import sys
 
 from fontTools.ttLib import TTFont
@@ -84,6 +84,29 @@ def shared(module):
 
 
 def ridge(module, a, b, count):
+    # A wide colour glyph can be painted after smaller ones by GPU text
+    # renderers. Check actual COLR bounds even in CI without a graphics card.
+    for font in (a, b):
+        table = font.table
+        boxes = {}
+        for name, layers in table['COLR'].ColorLayers.items():
+            glyphs = [table['glyf'][layer.name] for layer in layers]
+            ink = [glyph for glyph in glyphs if glyph.numberOfContours]
+            x0, x1 = min(g.xMin for g in ink), max(g.xMax for g in ink)
+            y0, y1 = min(g.yMin for g in ink), max(g.yMax for g in ink)
+            key = font.order[table.getGlyphID(name)]
+            assert (y0, y1) == (-150, 850) and x1-x0 <= table['head'].unitsPerEm, key
+            boxes[key] = x0, x1
+        for n in range(2, module.MAX_DIGITS+1):
+            run, width = font('['+'4'*n+']')
+            end = 0
+            for key, x, y in run:
+                if not key.startswith('sky'):
+                    break
+                lo, hi = boxes[key]
+                assert x == y == 0 and 0 <= lo <= end < hi, (key, end, lo, hi)
+                end = hi
+            assert end == width, n
     for bad in ('[1]', '[12', '123]', '[1.2]', '[0 1]', '[3a5]', '[12-34]', '['+'1'*49+']'):
         a.plain(bad)
     rng = Random(42)
@@ -97,7 +120,9 @@ def ridge(module, a, b, count):
             assert b(text) == (run, width)
         slopes = [('ridge'+s[j:j+2], j*264, 0) for j in range(len(s)-1)]
         assert [(g.split('.')[0], x, y) for g, x, y in run if g.startswith('ridge')] == slopes, text
-        assert width == (len(s)-1)*264+6 and run[0] == ('sky'+str(len(s)), 0, 0), text
+        assert width == (len(s)-1)*264+6, text
+        assert [v for v in run if v[0].startswith('join')] == [
+            ('join'+digit, j*264, 0) for j, digit in enumerate(s[1:-1])], text
         # Check the minimum, including ties and least-valued pairs at the ends.
         score, j = min((int(x)+int(y), j) for j, (x, y) in enumerate(zip(s, s[1:])))
         moving = [v for v in run if v[0].startswith('sun') or v[0] in ('birds', 'light')]
@@ -263,44 +288,6 @@ def maze(module, a, b, count):
           f'{blocked:,} blocked and a longest test route of {maximum} moves', flush=True)
 
 
-def parallax(module, a, b, count):
-    for bad in ('[A|BC]', '[|]', '[B||E]', '[A B|CUT]', '[A1|A2]', '[AB|CD', '[A|]',
-                '[ABCDEFGHI|ABCDEFGHI]', '[AAA]'):
-        a.plain(bad)
-    signatures = set()
-    for left, right in product(ascii_uppercase, repeat=2):
-        cells = module.blocks(left, right)
-        signatures.add(frozenset(cells))
-        assert module.projected(cells, False) == module.pixels(left)
-        assert module.projected(cells, True) == module.pixels(right)
-        assert a(f'[{left}|{right}]')[0][3][0] == 'block.'+left+right
-    assert len(signatures) == 26**2
-    rng = Random(413)
-    for j in range(count):
-        n = j % 8 + 1
-        left, right = [''.join(rng.choices(ascii_letters, k=n)) for _ in range(2)]
-        text = f'[{left}|{right}]'
-        glyphs, width = a(text)
-        assert width == 48*(17+6*n)
-        assert len(glyphs) == 3*n+2
-        if j%23 == 0:
-            assert b(text) == (glyphs, width)
-        for i,(u,v) in enumerate(zip(left.upper(),right.upper())):
-            (l,x,y), (r,s,t), (piece,h,k) = glyphs[1+3*i:4+3*i]
-            assert (l,r,piece) == ('L.'+u,'R.'+v,'block.'+u+v)
-            # Left (x=0) and right (y=0) wall projections of the same block.
-            assert h == width//2 + 144*(2*i-n+1)
-            assert x+5*24 == h-(15+6*i)*24
-            assert s == h+(15+6*(n-1-i))*24
-            assert y+5*8 == k+(20+6*i)*8
-            assert t == k+(20+6*(n-1-i))*8
-        for side, word in (('ss01',left),('ss02',right)):
-            face, w = b(text, **{side:True})
-            assert w == (n*6+2)*30
-            assert face[1:-1] == [(side+c,45+180*i,0) for i,c in enumerate(word.upper())]
-    print(f'  676 voxel pairs, {count:,} sculptures and {2*count:,} flat projections', flush=True)
-
-
 def check_mesh():
     """Intersect the rounded tooth silhouettes over one complete pitch."""
     from wheels import teeth
@@ -447,7 +434,7 @@ def main():
     args.add_argument('family', nargs='*')
     args.add_argument('--random', type=int, default=3000)
     options = args.parse_args()
-    tests = {'Ariadne': maze, 'Ridgeline': ridge, 'Roseglass': rose, 'Parallax': parallax,
+    tests = {'Ariadne': maze, 'Ridgeline': ridge, 'Roseglass': rose,
              'Clockwork': clockwork, 'Delta': delta}
     assert set(options.family) <= tests.keys()
     for module in FONTS:

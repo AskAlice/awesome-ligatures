@@ -10,10 +10,6 @@
   function validate(id, raw) {
     if (id === 'ridgeline') return /^\d{2,48}$/.test(raw) ? '' : 'Use 2 to 48 digits, from 0 to 9.';
     if (id === 'roseglass') return /^[a-z]{1,12}$/i.test(raw) ? '' : 'Use 1 to 12 letters, A to Z, with no spaces.';
-    if (id === 'parallax') {
-      if (!/^[a-z]{1,8}\|[a-z]{1,8}$/i.test(raw)) return 'Join two words of 1–8 letters with |.';
-      return raw.indexOf('|')*2+1 === raw.length ? '' : 'Both words need the same number of letters.';
-    }
     if (id === 'clockwork') {
       return /^(?:1[2-9]|[23]\d|4[0-8])(?:>(?:1[2-9]|[23]\d|4[0-8])){1,5}$/.test(raw)
         ? '' : 'Join 2 to 6 tooth counts with >. Each count must be 12 to 48.';
@@ -32,13 +28,9 @@
   }
 
   // Bounding boxes in font units, including the plinth in isometric view.
-  function bounds(id, raw, plan, second) {
+  function bounds(id, raw, plan) {
     if (id === 'ridgeline') return {w:264*(raw.length-1)+6,h:1000,c:500};
     if (id === 'roseglass') return {w:1000,h:1000,c:500};
-    if (id === 'parallax') {
-      const n = raw.indexOf('|');
-      return plan || second ? {w:(6*n+2)*30,h:300,c:500} : {w:48*(17+6*n),h:598+48*n,c:500};
-    }
     if (id === 'clockwork') return {w:96+16*raw.split('>').reduce((sum,n)=>sum+Number(n),0),h:1000,c:500};
     const rows = raw.split('/'), w = rows[0].length, h = rows.length;
     if (id === 'delta') return {w:90*(w+1)+92,h:90*(h+1)+92,c:500};
@@ -75,7 +67,7 @@
       const blob = await new Promise(resolve => canvas.toBlob(resolve));
       if (!blob) throw new Error('The browser did not write a PNG');
       const link = document.createElement('a');
-      link.download = family+(word.includes('/')?'':'-'+word.replace(/[|>]/g,'-'))+'.png';
+      link.download = family+(word.includes('/')?'':'-'+word.replace(/>/g,'-'))+'.png';
       link.href = URL.createObjectURL(blob);
       link.click();
       setTimeout(()=>URL.revokeObjectURL(link.href),10000);
@@ -125,7 +117,7 @@
       art.style.fontPalette = '--'+id+palette;
       art.textContent = '['+raw+']';
       art.setAttribute('aria-label',description+' '+art.textContent);
-      box = bounds(id,raw,pressed(first),pressed(second));
+      box = bounds(id,raw,pressed(first));
       fit();
     }
     function put(s) {
@@ -158,7 +150,7 @@
       finally { save.disabled = art.hidden; }
     };
     for (const b of [first,second]) if (b) b.onclick = () => {
-      if (id === 'parallax' || id === 'delta') set(b===first ? second : first,false);
+      if (id === 'delta') set(b===first ? second : first,false);
       set(b,!pressed(b));
       update();
     };

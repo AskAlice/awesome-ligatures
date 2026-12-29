@@ -179,4 +179,4 @@ class Press(Font):
         return self.build(str(out), feature='liga', palettes=self.palettes,
                           timestamp=3850070400,
                           names={'psName': ps, 'fullName': self.family + ' Regular',
-                                 'uniqueFontIdentifier': '1.000;AwesomeLigatures;' + ps})
+                                 'uniqueFontIdentifier': f'{self.revision:.3f};AwesomeLigatures;{ps}'})

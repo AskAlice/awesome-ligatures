@@ -58,6 +58,7 @@ class Lk:
 class Font:
     def __init__(f, family, desc, ascent=1000, descent=-300):
         f.family, f.desc, f.asc, f.desc_ = family, desc, ascent, descent
+        f.revision = 1.0
         f.order, f.marks, f.shape, f.layers, f.adv, f.cmap = [], set(), {}, {}, {}, {}
         f.main, f.helpers, f.sets, f.setix, f.pos, f.adjust = [], [], [], {}, [], {}
         f.g('.notdef'); f.g('space'); f.adv.update({'.notdef': 400, 'space': 340}); f.cmap.update({32: 'space', 160: 'space'})
@@ -160,7 +161,8 @@ class Font:
         fb.setupGlyf({x: f.shape.get(x) or Glyph() for x in f.order}); gt = fb.font['glyf']
         fb.setupHorizontalMetrics({x: (max(0, round(f.adv[x])), getattr(gt[x], 'xMin', 0) or 0) for x in f.order})
         fb.setupHorizontalHeader(ascent=f.asc, descent=f.desc_)
-        fb.setupNameTable({'familyName': f.family, 'styleName': 'Regular', 'version': 'Version 1.000',
+        fb.font['head'].fontRevision = f.revision
+        fb.setupNameTable({'familyName': f.family, 'styleName': 'Regular', 'version': f'Version {f.revision:.3f}',
                            'description': f.desc, **(names or {})})
         fb.setupOS2(sTypoAscender=f.asc, sTypoDescender=f.desc_, sTypoLineGap=0, usWinAscent=f.asc, usWinDescent=-f.desc_); fb.setupPost(keepGlyphNames=False)
         if palettes:

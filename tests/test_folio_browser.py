@@ -1,11 +1,12 @@
 """Optional Chromium integration test. Run after both builders.
 
-Requires Playwright + Chromium and Pillow. Pass a local catalogue URL as
-the first argument to exercise a running dev server instead of index.html.
+Requires Playwright + Chromium and Pillow. Pass a local catalogue URL to
+exercise a dev server instead of index.html. With --channel chrome or
+--channel msedge the installed browser exercises its native GPU renderer.
 """
+from argparse import ArgumentParser
 from io import BytesIO
 from pathlib import Path
-import sys
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
@@ -14,7 +15,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT/'dist'
-FONTS = ('Ridgeline', 'Roseglass', 'Ariadne', 'Parallax', 'Clockwork', 'Delta')
+FONTS = ('Ridgeline', 'Roseglass', 'Ariadne', 'Clockwork', 'Delta')
 CATALOGUE = FONTS + ('Ember Code', 'Ohm', 'Ninefold', 'Valence', 'Codon', 'Plait', 'Refrain', 'Fifths', 'Dragon')
 
 
@@ -39,6 +40,35 @@ def downloads(page, families):
                 link.click()
             assert download.value.suggested_filename == name
             assert download.value.path().read_bytes() == (DIST/name).read_bytes(), name
+
+
+def ridge_pixels(image, alpine=True):
+    """A successfully shaped run can still have a sky painted over the peaks."""
+    rgb = image.convert('RGB')
+    w, h = rgb.size
+    px = rgb.load()
+    # Below the lowest pass but above the treeline, every column must
+    # contain rock. Sky and water alone used to pass the PNG colour count.
+    for x in range(2, w-2):
+        assert min(px[x, y][1] for y in range(round(.58*h), round(.64*h))) < 145, (w, h, x)
+    if alpine:
+        # Default profile. Check the sun and canoe in their expected
+        # places, independently of antialiasing or the chosen palette.
+        x = round(w * 7.5 * 264 / 3702)
+        assert min(px[x, round(.331*h)]) > 175, ('sun', w, h)
+        boat = rgb.crop((round(x-.015*w), round(.86*h), round(x+.015*w), round(.92*h)))
+        assert boat.convert('L').getextrema()[0] < 95, ('canoe', w, h)
+
+
+def ridge_preview(page):
+    art = page.locator('#ridgeline .type')
+    ridge_pixels(Image.open(BytesIO(art.screenshot())))
+    field = page.locator('#i-ridgeline')
+    original = field.input_value()
+    for text in ('09', '90'*24, '9'*48):
+        field.fill(text)
+        ridge_pixels(Image.open(BytesIO(art.screenshot())), alpine=False)
+    field.fill(original)
 
 
 def controls(page):
@@ -101,16 +131,11 @@ def controls(page):
     assert not maze.is_visible()
     source.press('Escape')
 
-    for name in ('parallax','delta'):
-        first, second = page.locator('#'+name+' [data-feature]').all()
-        first.click()
-        second.click()
-        assert first.get_attribute('aria-pressed') == 'false'
-        second.click()
-    page.locator('#i-parallax').fill('[GOLD|ORE]')
-    assert page.locator('#parallax .message').is_visible()
-    page.locator('#i-parallax').fill('[GOLD|IRON]')
-    assert page.locator('#parallax .type').is_visible()
+    first, second = page.locator('#delta [data-feature]').all()
+    first.click()
+    second.click()
+    assert first.get_attribute('aria-pressed') == 'false'
+    second.click()
     page.locator('#delta [data-example="0"]').click()
     east = page.locator('#i-delta').input_value()
     page.locator('#delta [data-example="1"]').click()
@@ -151,6 +176,8 @@ def png_export(page, family):
     assert max(png.size) == 2400 and min(png.size) > 500
     x, y, right, bottom = png.getbbox()
     assert right-x >= .94*png.width and bottom-y >= .94*png.height
+    if family == 'Ridgeline':
+        ridge_pixels(png)
     return png
 
 
@@ -158,7 +185,7 @@ def exported(page, family, preset):
     card = page.locator('#'+family.lower())
     card.locator(f'[data-palette="{preset}"]').click()
     colors = png_export(page, family).getcolors(500000)
-    assert colors and len(colors) > (12 if family=='Parallax' and preset else 150)
+    assert colors and len(colors) > 150
     return {v[:3] for n, v in colors if n > 70 and v[-1] == 255}
 
 
@@ -177,7 +204,7 @@ def package_test(page, folder):
     # A differently coloured export must contain its selected palette,
     # not just a picture of the first one. No page-side drawing of glyphs.
     for family, pair in zip(FONTS, [('f2a284', '5bb0cd'), ('10112b', '290f25'), ('236565', 'ece7d6'),
-                                    ('ffd784','86dcfa'), ('081e2a','2b182d'), ('77bec6','214974')]):
+                                    ('081e2a','2b182d'), ('77bec6','214974')]):
         for i, colour in enumerate(pair):
             if i:
                 page.locator('#'+family.lower()+' [data-feature=ss01]').click()
@@ -195,24 +222,27 @@ def package_test(page, folder):
 
     # Minimal use of the web package without the gallery or JavaScript.
     html = '<!doctype html><link rel="stylesheet" href="folio.css"><div style="font-size:200px">'
-    for family, text in zip(FONTS, ['[6432017]', '[Irises]', '[S#E/.../###]', '[LEFT|SIDE]', '[12>36>18]', '[11/00]']):
+    for family, text in zip(FONTS, ['[6432017]', '[Irises]', '[S#E/.../###]', '[12>36>18]', '[11/00]']):
         html += f'<span class="{family.lower()}">{text}</span>'
     (folder/'basic.html').write_text(html+'</div>', encoding='utf-8')
     page.goto((folder/'basic.html').as_uri())
     page.evaluate('document.fonts.ready')
-    for span, advance in zip(page.locator('span').all(), [318, 200, 200,393.6,230.4,200]):
+    for span, advance in zip(page.locator('span').all(), [318, 200, 200, 230.4, 200]):
         assert abs(span.bounding_box()['width']-advance) < 1
 
 
 def main():
-    url = sys.argv[1] if len(sys.argv) > 1 else (ROOT/'index.html').as_uri()
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument('url', nargs='?', default=(ROOT/'index.html').as_uri())
+    parser.add_argument('--channel', choices=['chromium', 'chrome', 'msedge'])
+    options = parser.parse_args()
     with sync_playwright() as pw, TemporaryDirectory() as temp:
-        browser = pw.chromium.launch()
+        browser = pw.chromium.launch(channel=options.channel)
         page = browser.new_page(viewport={'width': 1120, 'height': 1250}, reduced_motion='reduce')
         errors = []
         page.on('pageerror', lambda exc: errors.append(str(exc)))
         page.set_default_timeout(10000)
-        load(page, url)
+        load(page, options.url)
         page.wait_for_selector('#ohm textarea.ohm')
         assert 'fonts' in page.locator('h1').inner_text().lower()
         assert page.locator('#nav a').all_text_contents() == list(CATALOGUE)
@@ -224,6 +254,8 @@ def main():
                 'els=>els.every(el=>el.scrollWidth<=el.clientWidth+1)'), width
             for art in page.locator('.folio .type').all():
                 assert art.evaluate('el=>el.offsetWidth>0 && el.offsetHeight>0')
+            ridge_preview(page)
+        print('Ridgeline pixels OK in', options.channel or 'headless Chromium', browser.version, flush=True)
         page.set_viewport_size({'width': 1120, 'height': 1250})
         downloads(page, CATALOGUE)
         controls(page)
@@ -233,7 +265,7 @@ def main():
         print('Catalogue, controls, direct edits, responsive sizing and downloads OK', flush=True)
         package_test(page, Path(temp))
         assert not errors, errors
-        print('Offline ZIP, 14 PNGs, alternate palettes, tooth travel and bare CSS examples OK')
+        print('Offline ZIP, 12 PNGs, alternate palettes, tooth travel and bare CSS examples OK')
         browser.close()
 
 
