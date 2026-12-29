@@ -5,15 +5,17 @@
 """
 import argparse
 from collections import deque
+from fractions import Fraction
 from io import BytesIO
 from itertools import permutations, product
-from math import atan2, pi
+from math import atan2, cos, hypot, pi, sin
 from pathlib import Path
 from random import Random
-from string import ascii_letters, digits
+from string import ascii_letters, ascii_uppercase, digits
 import sys
 
 from fontTools.ttLib import TTFont
+import pathops
 import uharfbuzz as hb
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,7 +30,7 @@ class Shaped:
         for name_id in (1, 2, 3, 4, 5, 6):
             assert ttf['name'].getDebugName(name_id), (family, name_id)
         assert len(ttf['CPAL'].palettes) == 3
-        assert ttf['COLR'].version == 0
+        assert ttf['COLR'].version == (1 if family == 'Clockwork' else 0)
         assert {s.FeatureTag for s in ttf['GSUB'].table.FeatureList.FeatureRecord} >= {'liga'}
         assert any(k.SubTable[0].ExtensionLookupType == 4 for k in ttf['GSUB'].table.LookupList.Lookup)
         assert set(range(32, 127)) <= ttf.getBestCmap().keys()
@@ -261,12 +263,192 @@ def maze(module, a, b, count):
           f'{blocked:,} blocked and a longest test route of {maximum} moves', flush=True)
 
 
+def parallax(module, a, b, count):
+    for bad in ('[A|BC]', '[|]', '[B||E]', '[A B|CUT]', '[A1|A2]', '[AB|CD', '[A|]',
+                '[ABCDEFGHI|ABCDEFGHI]', '[AAA]'):
+        a.plain(bad)
+    signatures = set()
+    for left, right in product(ascii_uppercase, repeat=2):
+        cells = module.blocks(left, right)
+        signatures.add(frozenset(cells))
+        assert module.projected(cells, False) == module.pixels(left)
+        assert module.projected(cells, True) == module.pixels(right)
+        assert a(f'[{left}|{right}]')[0][3][0] == 'block.'+left+right
+    assert len(signatures) == 26**2
+    rng = Random(413)
+    for j in range(count):
+        n = j % 8 + 1
+        left, right = [''.join(rng.choices(ascii_letters, k=n)) for _ in range(2)]
+        text = f'[{left}|{right}]'
+        glyphs, width = a(text)
+        assert width == 48*(17+6*n)
+        assert len(glyphs) == 3*n+2
+        if j%23 == 0:
+            assert b(text) == (glyphs, width)
+        for i,(u,v) in enumerate(zip(left.upper(),right.upper())):
+            (l,x,y), (r,s,t), (piece,h,k) = glyphs[1+3*i:4+3*i]
+            assert (l,r,piece) == ('L.'+u,'R.'+v,'block.'+u+v)
+            # Left (x=0) and right (y=0) wall projections of the same block.
+            assert h == width//2 + 144*(2*i-n+1)
+            assert x+5*24 == h-(15+6*i)*24
+            assert s == h+(15+6*(n-1-i))*24
+            assert y+5*8 == k+(20+6*i)*8
+            assert t == k+(20+6*(n-1-i))*8
+        for side, word in (('ss01',left),('ss02',right)):
+            face, w = b(text, **{side:True})
+            assert w == (n*6+2)*30
+            assert face[1:-1] == [(side+c,45+180*i,0) for i,c in enumerate(word.upper())]
+    print(f'  676 voxel pairs, {count:,} sculptures and {2*count:,} flat projections', flush=True)
+
+
+def check_mesh():
+    """Intersect the rounded tooth silhouettes over one complete pitch."""
+    from wheels import teeth
+    from press import outline
+    zone = outline([(-16,-120),(16,-120),(16,120),(-16,120)])
+    profiles = {(n,side):outline([(round(x),round(y)) for x,y in teeth(n,side*(1-n%2))])
+                for n in range(12,49) for side in (0,1)}
+    count = 0
+    for tick in range(16):
+        sides = [{},{}]
+        for (n,side),p in profiles.items():
+            sign = 2*side-1
+            a = sign*2*pi*tick/(16*n)
+            shifted = p.transform(cos(a),sin(a),-sin(a),cos(a),sign*8*n,0)
+            sides[side][n] = pathops.op(shifted,zone,pathops.PathOp.INTERSECTION)
+        for n,p in sides[0].items():
+            for k,q in sides[1].items():
+                assert not pathops.op(p,q,pathops.PathOp.INTERSECTION), (tick,n,k)
+                count += 1
+    print(f'  {count:,} tooth contact checks without overlap', flush=True)
+
+
+def clockwork(module, a, b, count):
+    for bad in ('[12]', '[12>]', '[05>24]', '[12>49]', '[11>13]', '[4>12]', '[25>18',
+                '[12.3>14]', '[14>>21]', '[18>32>48>14>26>41>12]', '12>34>25'):
+        a.plain(bad)
+    for font in (a,b):
+        axis, = font.table['fvar'].axes
+        assert (axis.axisTag,axis.minValue,axis.maxValue) == ('TURN',0,10)
+        colr = font.table['COLR'].table
+        static = {e.BaseGlyph for e in colr.BaseGlyphRecordArray.BaseGlyphRecord}
+        records = colr.BaseGlyphList.BaseGlyphPaintRecord
+        assert len(records)==37*2*2*2
+        for rec in records:
+            assert rec.BaseGlyph in static
+            tag = font.order[font.table.getGlyphID(rec.BaseGlyph)].removeprefix('mesh.gear').removeprefix('gear')
+            teeth,flags = tag.split('.')
+            layers = rec.Paint
+            turn = colr.LayerList.Paint[layers.FirstLayerIndex]
+            assert (turn.centerX,turn.centerY) == (int(teeth)*8,398)
+            index = turn.VarIndexBase
+            data = colr.VarStore.VarData[index>>16].Item
+            theta = data[index & 65535][0] * 180/16384
+            assert abs(theta*int(teeth)-(3600 if flags[1]=='1' else -3600)) < .3
+            assert data[(index&65535)+1:(index&65535)+3] == [[0],[0]]
+    rng = Random(234)
+    cases = list(product(range(12,49), repeat=2))
+    cases.extend(([12]*6,[48]*6,[12,36,18]))
+    cases.extend([rng.randint(12,48) for _ in range(rng.randint(3,6))] for _ in range(count))
+    for i,gears in enumerate(cases):
+        text = '['+'>'.join(map(str,gears))+']'
+        speed = Fraction(gears[0],gears[-1])
+        w = sum(gears)*16+96
+        want = [(f'case{sum(gears)}',0,0),(f'rate{speed.numerator}_{speed.denominator}',w//2,0),('margin',0,0)]
+        pos = 48
+        phase = 0
+        for j,n in enumerate(gears):
+            if j:
+                phase = (phase+1+n)%2
+            want.append((f'gear{n}.{phase}{j%2}',pos,0))
+            pos += 16*n
+        want.append(('margin',w-48,0))
+        assert a(text)==(want,w), text
+        if i%11==0:
+            assert b(text,ss01=True)==([('mesh.'+g if g.startswith('gear') else g,x,y) for g,x,y in want],w)
+    print(f'  {len(cases):,} trains, ratios, mesh phases and both rotation directions',flush=True)
+    check_mesh()
+
+
+def rainfall(grid):
+    """Trace the drop from every source individually, without banding or sums."""
+    order = ['S','E','W','N','SE','SW','NE','NW']
+    counts = {pt:0 for pt in grid}
+    dest = {}
+    for (x,y),z in grid.items():
+        best = 0
+        dest[x,y] = ('lake' if z else 'mouth', None)
+        for d in order:
+            dx = int('E' in d)-int('W' in d)
+            dy = int('S' in d)-int('N' in d)
+            point = x+dx,y+dy
+            slope = (z-grid.get(point,z))/hypot(dx,dy)
+            if slope>best:
+                best = slope
+                dest[x,y] = d,point
+    for pt in grid:
+        while pt is not None:
+            counts[pt] += 1
+            pt = dest[pt][1]
+    return counts,{pt:pair[0] for pt,pair in dest.items()}
+
+
+def delta(module, a, b, count):
+    for bad in ('[00]', '[9/1]', '[111/00]', '[10/1a]', '[000/200/]', '[11 /34]', '[98/00',
+                '[1234567890/1111111111]', '['+'/'.join(['22']*10)+']'):
+        a.plain(bad)
+    rng = Random(349)
+    cases = [s[1:-1].split('/') for _,s in module.SAMPLES]
+    cases += [[s[:2],s[2:]] for s in product('01369',repeat=4)]
+    cases += [[''.join(str(max(abs(x-4),abs(y-4))) for x in range(9)) for y in range(9)]]
+    for w,h in product(range(2,10),repeat=2):
+        cases += [[str(k)*w]*h for k in (0,1,9)]
+    for _ in range(count):
+        w,h = rng.randint(2,9),rng.randint(2,9)
+        cases.append([''.join(rng.choices(digits,k=w)) for _ in range(h)])
+    maximum = 0
+    for i,rows in enumerate(cases):
+        w,h = len(rows[0]),len(rows)
+        text = '['+'/'.join(''.join(row) for row in rows)+']'
+        grid = {(x,y):int(c) for y,row in enumerate(rows) for x,c in enumerate(row)}
+        actual,way = rainfall(grid)
+        maximum = max(maximum,max(actual.values()))
+        run,advance = a(text,ss02=True)
+        assert advance==1000 and run[0]==(f'chart{w}_{h}',0,0)
+        assert len(run)==2+2*(w+h+1)+h+4*w*h, (text, len(run))
+        labels,flows,tiles = {},{},{}
+        for g,u,v in run:
+            x = (u-500)/90+(w-1)*.5
+            y = (350-v)/90+(h-1)*.5
+            if g.startswith('read'):
+                labels[x,y] = int(g[4:])
+            elif g.startswith('short'):
+                flows[x,y] = g[5:]
+            elif g.startswith('land'):
+                tiles[x,y] = g[4:]
+        assert labels==actual, (text,labels,actual)
+        assert sum(v for pt,v in labels.items() if way[pt] in ('lake','mouth'))==w*h
+        for pt,qty in actual.items():
+            assert flows[pt]==f'{way[pt]}.{round(3.6*qty**.5-1.5)}', (text,pt,flows[pt],way[pt])
+        for x,y in product(range(-1,w),range(-1,h)):
+            corners = [(x,y),(x+1,y),(x+1,y+1),(x,y+1)]
+            assert tiles[x,y]==''.join(str(module.BANDS[grid.get(pt,0)]) for pt in corners), (text,x,y)
+        if i%11==0:
+            height,dx = b(text,ss01=True)
+            assert dx==1000
+            assert [int(g[4:]) for g,_,_ in height if g.startswith('read')]==list(grid.values())
+            assert a(text) == b(text)
+    assert maximum==81
+    print(f'  {len(cases):,} catchment maps, exact drainage, contours and all 81 units collected', flush=True)
+
+
 def main():
     args = argparse.ArgumentParser()
     args.add_argument('family', nargs='*')
     args.add_argument('--random', type=int, default=3000)
     options = args.parse_args()
-    tests = {'Ariadne': maze, 'Ridgeline': ridge, 'Roseglass': rose}
+    tests = {'Ariadne': maze, 'Ridgeline': ridge, 'Roseglass': rose, 'Parallax': parallax,
+             'Clockwork': clockwork, 'Delta': delta}
     assert set(options.family) <= tests.keys()
     for module in FONTS:
         if options.family and module.NAME not in options.family:

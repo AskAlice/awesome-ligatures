@@ -11,7 +11,7 @@
 }
 .folio *, .folio *::before, .folio *::after {box-sizing:border-box}
 .folio article {min-width:0;border-top:1px solid var(--fp-rule);padding:20px 0 24px;scroll-margin-top:8px}
-.folio #ridgeline {grid-column:1/-1}
+.folio :is(#ridgeline,#parallax) {grid-column:1/-1}
 .folio header,.folio .compositor,.folio .options,.folio .tools,.folio .swatches,.folio .entry,.folio .download {
   display:flex;align-items:center;
 }
@@ -25,7 +25,9 @@
 .folio .help {font-size:14px;margin:7px 0 0;line-height:1.45;color:var(--fp-soft);text-wrap:pretty}
 .folio .sheet {position:relative;overflow:hidden;margin:16px auto;min-width:0;isolation:isolate}
 .folio #ridgeline .sheet {height:clamp(150px,27.02cqw,372px)}
-.folio article:not(#ridgeline) .sheet {height:clamp(245px,36cqw,392px)}
+.folio :is(#roseglass,#ariadne) .sheet {height:clamp(245px,36cqw,392px)}
+.folio #parallax .sheet {height:clamp(150px,40.2cqw,445px)}
+.folio :is(#clockwork,#delta) .sheet {height:clamp(300px,42cqw,455px)}
 .folio .type {
   font:normal 100px/1 serif;font-synthesis:none;letter-spacing:0;word-spacing:0;
   font-variant-ligatures:common-ligatures;white-space:pre;position:absolute;
@@ -33,7 +35,8 @@
   -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
 }
 .folio #ridgeline .type {cursor:crosshair;touch-action:pan-y}
-.folio #ariadne .type {cursor:pointer;touch-action:pan-y}
+.folio :is(#ariadne,#delta) .type {cursor:pointer;touch-action:pan-y}
+.folio #clockwork .type {text-rendering:geometricPrecision}
 .folio .message {
   max-width:30ch;text-align:center;margin:0 auto;color:var(--fp-soft);
   position:relative;top:50%;transform:translateY(-50%);
@@ -55,9 +58,9 @@
 .folio .entry [aria-invalid=true] {color:var(--destructive,var(--hot,inherit))}
 .folio .entry :is(input,textarea):focus-visible {outline:none}
 .folio .entry:has(:is(input,textarea):focus-visible) {outline:2px solid var(--ring,var(--fp-ink));outline-offset:2px}
-.folio article:not(#ridgeline) .entry {flex-basis:100%}
+.folio article:not(#ridgeline,#parallax) .entry {flex-basis:100%}
 .folio .options {gap:8px;flex-wrap:wrap;flex:1 1 auto}
-.folio #ridgeline .options {flex:0 0 auto}
+.folio :is(#ridgeline,#parallax) .options {flex:0 0 auto}
 .folio .swatches {margin-right:auto;gap:4px}
 .folio button,.folio a {
   display:inline-flex;align-items:center;justify-content:center;gap:6px;
@@ -74,8 +77,17 @@
 .folio .tools button {padding:0 6px;color:var(--fp-soft);font-size:12px;font-family:var(--fp-mono)}
 .folio .tools button:hover {color:var(--fp-ink)}
 .folio .tools svg {width:14px;height:14px}
-.folio .options .toggle {padding:0 10px;border:1px solid var(--fp-rule)}
-.folio .options .toggle[aria-pressed=true] {background:var(--fp-ink);color:var(--background,Canvas);border-color:var(--fp-ink)}
+.folio .toggle {padding:0 10px;border:1px solid var(--fp-rule)}
+.folio .toggle[aria-pressed=true] {background:var(--fp-ink);color:var(--background,Canvas);border-color:var(--fp-ink)}
+.folio .travel,.folio .outlets {
+  flex-basis:100%;display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+  color:var(--fp-ink);font-size:13px
+}
+.folio .outlets span {margin-right:auto;color:var(--fp-soft)}
+.folio .travel label {margin:0 0 0 4px;font:inherit}
+.folio .travel input {accent-color:var(--fp-ink);flex:1 1 60px;min-width:50px;width:auto;cursor:ew-resize}
+.folio .travel output {width:9ch;font:12px var(--fp-mono);text-align:right;font-variant-numeric:tabular-nums}
+.folio .travel button {min-width:64px}
 .folio .swatches button {width:30px;border-radius:50%;min-height:30px;position:relative}
 .folio .swatches i {
   width:22px;height:22px;border-radius:50%;display:block;
@@ -118,7 +130,7 @@
   .folio h2 {font-size:31px}
   .folio .help {font-size:13px}
   .folio .options {gap:6px}
-  .folio .options .toggle {padding:0 8px;font-size:12px}
+  .folio .toggle {padding:0 8px;font-size:12px}
   .folio .n {font-size:11px}
   .folio .tools {gap:0}
   .folio .tools button {padding:0 4px}
@@ -127,16 +139,17 @@
 @media (max-width:650px) {
   .folio {grid-template-columns:minmax(0,1fr);padding-bottom:12px}
   .folio article {padding:16px 0 20px}
-  .folio article:not(#ridgeline) .sheet {height:clamp(245px,78cqw,345px)}
+  .folio #roseglass .sheet {height:clamp(245px,78cqw,345px)}
   .folio #ariadne .sheet {height:clamp(213px,67cqw,332px)}
   .folio #ridgeline .sheet {height:clamp(100px,27.02cqw,200px)}
-  .folio #ridgeline .entry {flex-basis:100%}
-  .folio #ridgeline .options {flex:1 1 auto}
+  .folio :is(#clockwork,#delta) .sheet {height:clamp(245px,95cqw,433px)}
+  .folio :is(#ridgeline,#parallax) .entry {flex-basis:100%}
+  .folio :is(#ridgeline,#parallax) .options {flex:1 1 auto}
   .folio .tools button {font-size:13px;padding:0 6px}
   .folio .compositor {gap:9px}
 }
 @media (max-width:340px) {
   .folio .n {display:none}
   .folio h2 {font-size:26px}
-  .folio .options .toggle {padding:0 6px}
+  .folio .toggle {padding:0 6px}
 }

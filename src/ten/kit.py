@@ -149,6 +149,11 @@ class Font:
         f.pos.append((kids, parents, f._ms(ms)))
 
     # ---- output
+    def color_tables(f, fb, palettes):
+        """Install the colour layers. A variable colour font can extend this."""
+        fb.setupCOLR(f.layers, version=0)
+        fb.setupCPAL(list(palettes.values()), paletteLabels=list(palettes))
+
     def build(f, out=None, *, feature='calt', palettes=None, timestamp=None, names=None):
         out = out or 'dist/' + f.family
         fb = FontBuilder(1000, isTTF=True); fb.setupGlyphOrder(f.order); fb.setupCharacterMap(f.cmap)
@@ -159,8 +164,7 @@ class Font:
                            'description': f.desc, **(names or {})})
         fb.setupOS2(sTypoAscender=f.asc, sTypoDescender=f.desc_, sTypoLineGap=0, usWinAscent=f.asc, usWinDescent=-f.desc_); fb.setupPost(keepGlyphNames=False)
         if palettes:
-            fb.setupCOLR(f.layers, version=0)
-            fb.setupCPAL(list(palettes.values()), paletteLabels=list(palettes))
+            f.color_tables(fb, palettes)
         elif f.layers:
             rgb = lambda s: tuple(int(s[i:i + 2], 16) / 255 for i in (1, 3, 5)) + (1.0,)
             fb.setupCOLR(f.layers, version=0); fb.setupCPAL([[rgb(PAL[h][k]) for h in HUES] for k in (0, 1)], paletteTypes=[1, 2])

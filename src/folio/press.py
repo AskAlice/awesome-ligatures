@@ -1,4 +1,4 @@
-"""Shared drawing and typesetting tools for the three bracket fonts.
+"""Shared drawing and typesetting tools for the bracket fonts.
 
 A Plate has a stack of colour separations plus an independent black drawing.
 Only the latter lives in the default glyf outline. An app without COLR can

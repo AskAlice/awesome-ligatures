@@ -14,16 +14,16 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT/'dist'
-FONTS = ('Ridgeline', 'Roseglass', 'Ariadne')
+FONTS = ('Ridgeline', 'Roseglass', 'Ariadne', 'Parallax', 'Clockwork', 'Delta')
 CATALOGUE = FONTS + ('Ember Code', 'Ohm', 'Ninefold', 'Valence', 'Codon', 'Plait', 'Refrain', 'Fifths', 'Dragon')
 
 
 def load(page, url):
     page.goto(url)
     page.evaluate('document.fonts.ready')
-    page.wait_for_function("""() => ['Ridgeline','Roseglass','Ariadne'].every(
-        f => [...document.fonts].some(face => face.family === f && face.status === 'loaded'))""")
-    assert page.locator('.folio article').count() == 3
+    page.wait_for_function("""names => names.every(
+        f => [...document.fonts].some(face => face.family === f && face.status === 'loaded'))""",arg=list(FONTS))
+    assert page.locator('.folio article').count() == len(FONTS)
 
 
 def downloads(page, families):
@@ -44,7 +44,7 @@ def downloads(page, families):
 def controls(page):
     for name in FONTS:
         card = page.locator('#'+name.lower())
-        box, art = card.locator('input,textarea'), card.locator('.type')
+        box, art = card.locator('.entry input,.entry textarea'), card.locator('.type')
         text = box.input_value()
         assert art.inner_text() == text
         box.fill('[one two]')
@@ -101,18 +101,64 @@ def controls(page):
     assert not maze.is_visible()
     source.press('Escape')
 
+    for name in ('parallax','delta'):
+        first, second = page.locator('#'+name+' [data-feature]').all()
+        first.click()
+        second.click()
+        assert first.get_attribute('aria-pressed') == 'false'
+        second.click()
+    page.locator('#i-parallax').fill('[GOLD|ORE]')
+    assert page.locator('#parallax .message').is_visible()
+    page.locator('#i-parallax').fill('[GOLD|IRON]')
+    assert page.locator('#parallax .type').is_visible()
+    page.locator('#delta [data-example="0"]').click()
+    east = page.locator('#i-delta').input_value()
+    page.locator('#delta [data-example="1"]').click()
+    west = page.locator('#i-delta').input_value()
+    assert len(east) == len(west) and sum(x!=y for x,y in zip(east,west)) == 1
+    # One map edit turns the east example into the west example, and
+    # holding Shift reverses the increment at exactly the same location.
+    delta = page.locator('#delta .type')
+    delta.scroll_into_view_if_needed()
+    r = delta.bounding_box()
+    x,y = r['x']+.59*r['width'],r['y']+.68*r['height']
+    page.keyboard.down('Shift')
+    page.mouse.click(x,y)
+    page.keyboard.up('Shift')
+    assert page.locator('#i-delta').input_value()==east
+    page.mouse.click(x,y)
+    assert page.locator('#i-delta').input_value()==west
+    page.locator('#i-delta').fill('93\n11')
+    page.locator('#i-delta').blur()
+    assert page.locator('#i-delta').input_value()=='[93/11]'
+    page.locator('#i-clockwork').fill('[11>35]')
+    drive = page.locator('[data-action=drive]')
+    assert drive.is_disabled()
+    page.locator('#i-clockwork').fill('[12>36>18]')
+    drive.click()
+    page.wait_for_function("document.querySelector('#turn').valueAsNumber > .25")
+    drive.click()
+    assert drive.get_attribute('aria-pressed')=='false'
+    assert 'TURN' in page.locator('#clockwork .type').evaluate('el=>getComputedStyle(el).fontVariationSettings')
 
-def exported(page, family, preset):
+
+def png_export(page, family):
     card = page.locator('#'+family.lower())
-    card.locator(f'[data-palette="{preset}"]').click()
     with page.expect_download() as download:
         card.locator('[data-action=png]').click()
+    assert download.value.suggested_filename.startswith(family)
     png = Image.open(BytesIO(download.value.path().read_bytes()))
     assert max(png.size) == 2400 and min(png.size) > 500
     x, y, right, bottom = png.getbbox()
     assert right-x >= .94*png.width and bottom-y >= .94*png.height
-    colors = png.getcolors(500000)
-    assert colors and len(colors) > 150
+    return png
+
+
+def exported(page, family, preset):
+    card = page.locator('#'+family.lower())
+    card.locator(f'[data-palette="{preset}"]').click()
+    colors = png_export(page, family).getcolors(500000)
+    assert colors and len(colors) > (12 if family=='Parallax' and preset else 150)
     return {v[:3] for n, v in colors if n > 70 and v[-1] == 255}
 
 
@@ -130,22 +176,31 @@ def package_test(page, folder):
     downloads(page, FONTS)
     # A differently coloured export must contain its selected palette,
     # not just a picture of the first one. No page-side drawing of glyphs.
-    for family, pair in zip(FONTS, [('f2a284', '5bb0cd'), ('10112b', '290f25'), ('236565', 'ece7d6')]):
+    for family, pair in zip(FONTS, [('f2a284', '5bb0cd'), ('10112b', '290f25'), ('236565', 'ece7d6'),
+                                    ('ffd784','86dcfa'), ('081e2a','2b182d'), ('77bec6','214974')]):
         for i, colour in enumerate(pair):
             if i:
                 page.locator('#'+family.lower()+' [data-feature=ss01]').click()
             assert tuple(bytes.fromhex(colour)) in exported(page, family, i), (family, i)
         page.locator('#'+family.lower()+' [data-feature=ss01]').click()
+    # Three teeth are a quarter turn of the input gear. Check the actual
+    # ruby index in the exported art, including the selected variation.
+    page.locator('#clockwork [data-palette="0"]').click()
+    for travel,(x,y) in [(0,(144,386)),(3,(210,452))]:
+        page.locator('#turn').fill(str(travel))
+        png = png_export(page,'Clockwork')
+        u,v = round(x*png.width/1152),round(y*png.height/1000)
+        assert (247,104,67) in {p[:3] for p in png.crop((u-10,v-10,u+10,v+10)).getdata()}, travel
     controls(page)
 
     # Minimal use of the web package without the gallery or JavaScript.
     html = '<!doctype html><link rel="stylesheet" href="folio.css"><div style="font-size:200px">'
-    for family, text in zip(FONTS, ['[6432017]', '[Irises]', '[S#E/.../###]']):
+    for family, text in zip(FONTS, ['[6432017]', '[Irises]', '[S#E/.../###]', '[LEFT|SIDE]', '[12>36>18]', '[11/00]']):
         html += f'<span class="{family.lower()}">{text}</span>'
     (folder/'basic.html').write_text(html+'</div>', encoding='utf-8')
     page.goto((folder/'basic.html').as_uri())
     page.evaluate('document.fonts.ready')
-    for span, advance in zip(page.locator('span').all(), [318, 200, 200]):
+    for span, advance in zip(page.locator('span').all(), [318, 200, 200,393.6,230.4,200]):
         assert abs(span.bounding_box()['width']-advance) < 1
 
 
@@ -178,7 +233,7 @@ def main():
         print('Catalogue, controls, direct edits, responsive sizing and downloads OK', flush=True)
         package_test(page, Path(temp))
         assert not errors, errors
-        print('Offline ZIP, six PNGs, alternate palettes and bare CSS examples OK')
+        print('Offline ZIP, 14 PNGs, alternate palettes, tooth travel and bare CSS examples OK')
         browser.close()
 
 

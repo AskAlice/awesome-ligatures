@@ -5,11 +5,14 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'folio'))
 import ariadne
+import clockwork
+import delta
+import parallax
 import ridgeline
 import roseglass
 from specimen import DIST, HERE, standalone, typesheet
 
-FONTS = ridgeline, roseglass, ariadne
+FONTS = ridgeline, roseglass, ariadne, parallax, clockwork, delta
 
 
 def package():
